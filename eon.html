@@ -95,7 +95,7 @@
         </div>
         <div>
           <h1 class="text-xl sm:text-2xl font-bold tracking-tight">金属イオン化列学習システム</h1>
-          <p class="text-xs text-indigo-200 mt-0.5">スライダー操作、元素配列、前後元素、反応記述クイズをトータルサポート</p>
+          <p class="text-xs text-indigo-200 mt-0.5">「リッチから借りよ…」の語呂合わせで完全マスター</p>
         </div>
       </div>
       <!-- モード切り替えタブ -->
@@ -124,7 +124,7 @@
         <span class="text-2xl mt-0.5" id="mode-icon">🧪</span>
         <div>
           <h3 class="font-bold text-indigo-950 text-sm sm:text-base" id="mode-title">自由練習モード</h3>
-          <p class="text-xs sm:text-sm text-indigo-800" id="mode-desc">各行の反応条件に合わせて、スライダーのつまみを左右に動かしたり、対応する金属のマスをクリックして設定してください！</p>
+          <p class="text-xs sm:text-sm text-indigo-800" id="mode-desc">各行の反応条件に合わせて、スライダーのつまみを左右に動かしたり、対応する金属の目盛りをクリックして設定してください！</p>
         </div>
       </div>
       <div class="flex gap-2 self-stretch sm:self-auto justify-end">
@@ -242,22 +242,25 @@
       <div class="flex justify-between items-center border-b pb-3 border-slate-100">
         <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
           <i class="fa-solid fa-receipt text-indigo-600"></i>
-          例題クイズ4: 性質から金属を特定せよ
+          例題クイズ4: 反応性の条件（動的生成ヒント）から金属を特定せよ
         </h2>
         <button onclick="generateQuiz2()" class="text-xs px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg border border-indigo-200 font-bold transition flex items-center gap-1">
-          <i class="fa-solid fa-shuffle"></i> 次の問題へ
+          <i class="fa-solid fa-shuffle"></i> 次の金属を自動生成
         </button>
       </div>
 
       <div class="p-5 bg-slate-50 rounded-lg">
-        <p class="text-xs text-slate-500 uppercase font-bold tracking-wider">ヒント（金属の反応性に関する記述）</p>
+        <div class="flex justify-between items-center">
+          <span class="text-xs text-slate-500 uppercase font-bold tracking-wider">動的に分析された反応条件ヒント</span>
+          <span id="quiz2-hint-difficulty" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800"></span>
+        </div>
         <p id="q2-description-text" class="text-base sm:text-lg text-slate-800 font-bold mt-2 leading-relaxed">
           <!-- 問題が動的に生成されます -->
         </p>
       </div>
 
       <div class="max-w-md mx-auto space-y-3">
-        <label class="block text-xs font-bold text-slate-500 text-center">この条件に当てはまる金属はどれでしょう？</label>
+        <label class="block text-xs font-bold text-slate-500 text-center">このすべての条件を完璧に満たす金属はどれでしょう？</label>
         <select id="q2-ans-metal" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2.5 font-bold text-slate-800 text-center text-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm appearance-none cursor-pointer">
           <!-- 選択肢 -->
         </select>
@@ -360,21 +363,43 @@
             語呂合わせで覚える！
           </h3>
           <div class="space-y-2 text-xs">
-            <div class="p-2 bg-slate-50 rounded-lg">
-              <span class="font-extrabold text-indigo-700">Li K Ca Na</span>
-              <p class="text-slate-600 font-medium">リカの姉ちゃん (り・か・ね・ま)</p>
+            <div class="p-2.5 bg-indigo-50/50 border border-indigo-100 rounded-xl leading-relaxed">
+              <p class="font-black text-indigo-900 text-sm tracking-wide text-center">
+                リッチ<span class="text-xs text-slate-500 font-normal">（から）</span> <span class="bg-white px-1 rounded text-indigo-700">Li</span> 
+                借り<span class="text-xs text-slate-500 font-normal">（よ）</span> <span class="bg-white px-1 rounded text-indigo-700">K</span> 
+                か <span class="bg-white px-1 rounded text-indigo-700">Ca</span> 
+                な <span class="bg-white px-1 rounded text-indigo-700">Na</span> 
+                ま <span class="bg-white px-1 rounded text-indigo-700">Mg</span> 
+                あ <span class="bg-white px-1 rounded text-indigo-700">Al</span> 
+                あ <span class="bg-white px-1 rounded text-indigo-700">Zn</span> 
+                て <span class="bg-white px-1 rounded text-indigo-700">Fe</span> 
+                に <span class="bg-white px-1 rounded text-indigo-700">Ni</span> 
+                する <span class="bg-white px-1 rounded text-indigo-700">Sn</span> 
+                な <span class="bg-white px-1 rounded text-indigo-700">Pb</span> 
+              </p>
+              <p class="font-black text-indigo-900 text-sm tracking-wide text-center mt-2.5">
+                ひ <span class="bg-white px-1 rounded text-indigo-700">H</span> 
+                ど <span class="bg-white px-1 rounded text-indigo-700">Cu</span> 
+                す <span class="bg-white px-1 rounded text-indigo-700">Hg</span> 
+                ぎる <span class="bg-white px-1 rounded text-indigo-700">Ag</span> 
+                借 <span class="bg-white px-1 rounded text-indigo-700">Pt</span> 
+                金 <span class="bg-white px-1 rounded text-indigo-700">Au</span>
+              </p>
             </div>
-            <div class="p-2 bg-slate-50 rounded-lg">
-              <span class="font-extrabold text-indigo-700">Mg Al Zn Fe Ni Sn Pb</span>
-              <p class="text-slate-600 font-medium">まああてにすんな (ま・あ・あ・て・に・すん・な)</p>
-            </div>
-            <div class="p-2 bg-slate-50 rounded-lg">
-              <span class="font-extrabold text-indigo-700">(H) Cu Hg Ag Pt Au</span>
-              <p class="text-slate-600 font-medium">ひどすぎる借金 (ひ・く・す・ぎ・る・しゃっきん)</p>
+            
+            <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+              <div>K ＝ カリウム</div>
+              <div>Zn ＝ 亜鉛</div>
+              <div>Ni ＝ ニッケル</div>
+              <div>Sn ＝ すず</div>
+              <div>Pb ＝ 鉛</div>
+              <div>Hg ＝ 水銀</div>
+              <div>Pt ＝ 白金</div>
+              <div>Au ＝ 金</div>
             </div>
           </div>
         </div>
-        <div class="text-[11px] text-slate-400 mt-3 text-center italic">※ H (水素) はイオン化傾向の基準値です</div>
+        <div class="text-[11px] text-slate-400 mt-3 text-center italic">※ H (水素) はイオン化傾向の基準値（非金属）です</div>
       </div>
 
       <!-- 反応早見リファレンス -->
@@ -421,23 +446,23 @@
   <script>
     // 17種類の金属元素データ（正しい並び順 = イオン化傾向大→小）
     const METAL_SERIES = [
-      { symbol: "Li", name: "リチウム" },
-      { symbol: "K",  name: "カリウム" },
-      { symbol: "Ca", name: "カルシウム" },
-      { symbol: "Na", name: "ナトリウム" },
-      { symbol: "Mg", name: "マグネシウム" },
-      { symbol: "Al", name: "アルミニウム" },
-      { symbol: "Zn", name: "亜鉛" },
-      { symbol: "Fe", name: "鉄" },
-      { symbol: "Ni", name: "ニッケル" },
-      { symbol: "Sn", name: "スズ" },
-      { symbol: "Pb", name: "鉛" },
-      { symbol: "H",  name: "水素" },
-      { symbol: "Cu", name: "銅" },
-      { symbol: "Hg", name: "水銀" },
-      { symbol: "Ag", name: "銀" },
-      { symbol: "Pt", name: "白金" },
-      { symbol: "Au", name: "金" }
+      { symbol: "Li", name: "リチウム", air: 3, water: 3, acid: 2, desc: "最もイオン化傾向が大きく、空気中で極めて速やかに酸化され、常温の水と爆発的に反応します。" },
+      { symbol: "K",  name: "カリウム", air: 3, water: 3, acid: 2, desc: "空気中で速やかに酸化され、常温の水と極めて激しく反応します。" },
+      { symbol: "Ca", name: "カルシウム", air: 3, water: 3, acid: 2, desc: "常温の水と反応して水素を発生し、水酸化カルシウムになります。" },
+      { symbol: "Na", name: "ナトリウム", air: 3, water: 3, acid: 2, desc: "空気や冷水と激しく反応するため、灯油中に保存します。" },
+      { symbol: "Mg", name: "マグネシウム", air: 2, water: 2, acid: 2, desc: "常温の水とは反応しませんが、熱水とは徐々に反応して水素を発生します。" },
+      { symbol: "Al", name: "アルミニウム", air: 1, water: 1, acid: 2, desc: "空気中で酸化被膜（不動態）を作ります。高温水蒸気と反応。" },
+      { symbol: "Zn", name: "亜鉛",       air: 1, water: 1, acid: 2, desc: "加熱すると容易に酸化。高温水蒸気と反応。希酸によく溶けます。" },
+      { symbol: "Fe", name: "鉄",       air: 1, water: 1, acid: 2, desc: "加熱で酸化、高温水蒸気と反応。希塩酸や希硫酸に容易に溶解します。" },
+      { symbol: "Ni", name: "ニッケル",   air: 1, water: 0, acid: 2, desc: "加熱で徐々に酸化。冷水・熱水とは反応せず、希酸にゆっくり溶けます。" },
+      { symbol: "Sn", name: "スズ",       air: 1, water: 0, acid: 2, desc: "加熱で酸化。冷水・熱水とは反応せず、希酸に溶けて水素を放出します。" },
+      { symbol: "Pb", name: "鉛",       air: 1, water: 0, acid: 2, desc: "加熱で表面酸化。希塩酸や希硫酸には不溶性の塩の被膜をつくるためほとんど溶けません。" },
+      { symbol: "H",  name: "水素",     air: 0, water: 0, acid: 2, desc: "イオン化傾向の基準値。水素より右の金属は希酸（非酸化性酸）に溶けません。" },
+      { symbol: "Cu", name: "銅",       air: 1, water: 0, acid: 1, desc: "加熱すると黒色の酸化銅(II)になります。硝酸や熱濃硫酸などの酸化性酸に溶けます。" },
+      { symbol: "Hg", name: "水銀",     air: 1, water: 0, acid: 1, desc: "加熱（約350℃）で徐々に酸化。常温唯一の液体金属。酸化性酸に溶解。" },
+      { symbol: "Ag", name: "銀",       air: 0, water: 0, acid: 1, desc: "加熱しても酸化されません。硝酸や熱濃硫酸などの酸化性の強い酸に溶けます。" },
+      { symbol: "Pt", name: "白金",     air: 0, water: 0, acid: 0, desc: "いかなる加熱でも酸化されず、王水（濃塩酸と濃硝酸を3:1で混合した酸）にしか溶けません。" },
+      { symbol: "Au", name: "金",       air: 0, water: 0, acid: 0, desc: "全金属中でイオン化傾向が最も小さく、極めて安定で王水にしか溶けません。" }
     ];
 
     // 各スライダーの条件設定
@@ -458,44 +483,26 @@
       { id: "acid_aqua_regia", category: "酸", label: "王水にしか溶けない", correctIndex: 15, correctSymbol: "Pt", color: "emerald", desc: "硝酸にも熱濃硫酸にもびくともせず、濃塩酸と濃硝酸を3:1で混合した「王水」によってのみ溶解する極めて安定な金属。" }
     ];
 
-    // クイズ用性質データ（例題モード2のデータベース）
-    const METAL_QUIZ_DATA = [
-      {
-        text: "この金属は、常温の水とは反応しないが熱水とは徐々に反応して水素を発生する。また常温で空気中で徐々に被膜を作る。",
-        correctSymbol: "Mg",
-        explanation: "マグネシウム(Mg)は、常温の水とは反応しませんが、熱水とは水酸化マグネシウムとなって水素を発生します。"
+    // 反応パラメータから動的に文章を構成するためのラベル表現集
+    const DESCRIPTION_TEXTS = {
+      air: {
+        3: "常温の乾燥空気中で速やかに酸化され光沢を失う",
+        2: "常温の空気中で徐々に酸化されて表面に被膜を作る",
+        1: "空気中で加熱（または強熱）することによって酸化される",
+        0: "空気中で加熱しても一切酸化（錆びる）されない"
       },
-      {
-        text: "この金属は、希酸（希塩酸や希硫酸）には表面に不溶性の塩の被膜をつくるためほとんど溶けないが、イオン化傾向的には水素より大きく、希酸に溶ける限界値近くに位置する金属である。",
-        correctSymbol: "Pb",
-        explanation: "鉛(Pb)はイオン化傾向が水素(H)より大きいですが、硫酸塩(PbSO₄)や塩化物(PbCl₂)が難溶性で金属表面を覆うため、希硫酸や希塩酸には表面反応しか進行しません。"
+      water: {
+        3: "常温（冷水）の水と極めて激しく反応し水素を放出する",
+        2: "常温の水とは反応しないが、沸騰した熱水と徐々に反応して水素を放出する",
+        1: "常温の水や熱水には不活性だが、赤熱して高温の水蒸気と接触させると反応して水素を放出する",
+        0: "常温の水、熱水、水蒸気のいずれに対しても全く反応を示さない"
       },
-      {
-        text: "この金属は希酸には溶けないが、硝酸や熱濃硫酸といった酸化力のある酸にはよく溶ける。また、常温の空気中ではほとんど変化しないが、空気中で加熱すると黒色の物質(酸化物)へと変化する。",
-        correctSymbol: "Cu",
-        explanation: "銅(Cu)は水素よりイオン化傾向が小さいため希酸には不溶ですが、酸化性酸（濃硝酸・希硝酸・熱濃硫酸）に溶けます。加熱すると酸化銅(II)(CuO)の黒色被膜になります。"
-      },
-      {
-        text: "この金属は強熱すると酸化されるが、極めて常温で液体の特異な金属であり、酸化性の酸である濃硝酸や熱濃硫酸にはよく溶ける。",
-        correctSymbol: "Hg",
-        explanation: "水銀(Hg)は常温で唯一の液体金属です。熱濃硫酸や硝酸には溶け、空気中で強熱（約350℃）すると酸化水銀(II)になります。"
-      },
-      {
-        text: "常温の乾燥空気中で極めて速やかに光沢を失い酸化被膜をつくる。水に入れると火花を出して激しく反応し、水酸化ナトリウム水溶液を生じる。",
-        correctSymbol: "Na",
-        explanation: "ナトリウム(Na)はアルカリ金属であり、空気中の酸素・水分と速やかに反応するため灯油中に保管します。冷水とも激しく爆発的に反応します。"
-      },
-      {
-        text: "この金属は、いかなる酸（熱濃硫酸、濃硝酸など）を単独で注いでも溶けず、塩酸と硝酸を3：1で混合した「王水」でのみ溶ける代表的な貴金属。イオン化傾向は金(Au)に次いで下から2番目である。",
-        correctSymbol: "Pt",
-        explanation: "白金(Pt)は王水にのみ溶け、濃硝酸などの強酸化性酸にも溶解しません。"
-      },
-      {
-        text: "イオン化傾向が鉄(Fe)より少し小さく、希酸には徐々に溶ける。常温の水や熱水には全く反応しない。乾いた空気中では安定で加熱すると酸化される、コインや合金にも利用される金属である。",
-        correctSymbol: "Ni",
-        explanation: "ニッケル(Ni)は、鉄(Fe)と錫(Sn)の間に位置し、希酸にゆっくり溶ける性質を持ちます。"
+      acid: {
+        2: "希酸（希塩酸・希硫酸など）に容易に溶けて水素を発生する",
+        1: "希酸には溶けないが、硝酸（希・濃）や熱濃硫酸といった『酸化力の強い酸』には速やかに溶解する",
+        0: "単独の強力な酸には溶けず、濃塩酸と濃硝酸を3:1の比率で混合した『王水』にのみ溶解する"
       }
-    ];
+    };
 
     let userSelections = {};
     let currentMode = "practice"; // "practice", "order", "quiz1", "quiz2"
@@ -503,7 +510,7 @@
     let currentQ2Target = null; 
 
     // イオン化列順序クイズ用ステート
-    let orderQuizAnswers = []; // ユーザーが現在選んだ元素記号の並び順配列
+    let orderQuizAnswers = [];
 
     // 起動時
     window.onload = function() {
@@ -597,7 +604,6 @@
           cell.className = "w-20 h-full flex items-center justify-center cursor-pointer";
           cell.style.minWidth = "80px";
           cell.addEventListener("mousedown", () => {
-            // 練習モードの時のみ入力を受け付ける
             if (currentMode === "practice") {
               moveKnobTo(q.id, idx);
             }
@@ -722,7 +728,7 @@
         summaryCard.className = "p-5 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 transition-all duration-300";
         icon.innerText = "📚";
         title.innerText = "基礎知識と各目盛りを再確認しましょう";
-        text.innerText = "下方の早見用まとめカードや語呂合わせを参考にして、再構築してみましょう！";
+        text.innerText = "下方の早見用まとめカードや語呂合わせ「リッチから借りよ…」を参考にして、再構築してみましょう！";
         progressBar.className = "h-full bg-rose-500 transition-all duration-500";
       }
 
@@ -754,7 +760,7 @@
     }
 
 
-    // --- 新設クイズ：イオン化列並び替えクイズ ---
+    // --- ②: イオン化列並び替えクイズ ---
     function startOrderQuiz() {
       orderQuizAnswers = [];
       const shuffled = [...METAL_SERIES].sort(() => Math.random() - 0.5);
@@ -767,7 +773,6 @@
       fb.innerText = "";
     }
 
-    // 解答スロットの描画
     function renderOrderAnswerSlots() {
       const container = document.getElementById("order-answer-slots");
       container.innerHTML = "";
@@ -776,7 +781,6 @@
         const slot = document.createElement("div");
         slot.className = "h-14 border border-slate-300 bg-white rounded-lg flex flex-col items-center justify-center font-black shadow-sm text-sm relative";
         
-        // 順番ラベル (1〜17)
         const rankLabel = document.createElement("span");
         rankLabel.className = "absolute top-1 left-1 text-[9px] text-slate-400 font-bold";
         rankLabel.innerText = i + 1;
@@ -784,7 +788,6 @@
 
         if (orderQuizAnswers[i]) {
           const sym = orderQuizAnswers[i];
-          const mInfo = METAL_SERIES.find(m => m.symbol === sym);
           slot.classList.add("border-indigo-400", "bg-indigo-50/50");
           
           const symbolSpan = document.createElement("span");
@@ -792,7 +795,6 @@
           symbolSpan.innerText = sym;
           slot.appendChild(symbolSpan);
 
-          // 解答スロット側をクリックすると削除（キャンセル）
           slot.className += " cursor-pointer hover:bg-red-50 hover:border-red-300 transition-colors group";
           slot.addEventListener("mousedown", () => {
             removeOrderQuizAnswer(i);
@@ -803,13 +805,11 @@
       }
     }
 
-    // 手持ちシャッフルカードボタンの描画
     function renderOrderShuffledCards(cards) {
       const container = document.getElementById("order-shuffled-cards");
       container.innerHTML = "";
 
       cards.forEach(metal => {
-        // すでに選択済みなら表示しない、または無効化
         const isChosen = orderQuizAnswers.includes(metal.symbol);
 
         const btn = document.createElement("button");
@@ -829,25 +829,20 @@
       });
     }
 
-    // カードを解答に追加
     function addOrderQuizAnswer(symbol) {
       if (orderQuizAnswers.length < METAL_SERIES.length && !orderQuizAnswers.includes(symbol)) {
         orderQuizAnswers.push(symbol);
         renderOrderAnswerSlots();
-        
-        // 残りカードの更新のために現在の未選択シャッフルを再構成
         reRenderShuffledCards();
       }
     }
 
-    // 解答からカードを抜く
     function removeOrderQuizAnswer(index) {
       orderQuizAnswers.splice(index, 1);
       renderOrderAnswerSlots();
       reRenderShuffledCards();
     }
 
-    // 解答一括クリア
     function clearOrderQuizAnswers() {
       orderQuizAnswers = [];
       renderOrderAnswerSlots();
@@ -856,9 +851,7 @@
       fb.classList.add("hidden");
     }
 
-    // シャッフル手持ちを再描画
     function reRenderShuffledCards() {
-      // ユーザーが選択していない元素記号だけを抽出し、シャッフル感を損なわないように元の一覧から表示制御
       const container = document.getElementById("order-shuffled-cards");
       const buttons = container.querySelectorAll("button");
       
@@ -868,12 +861,10 @@
         
         if (isChosen) {
           btn.className = "px-3.5 py-2 rounded-lg font-black text-sm bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed opacity-40 shadow-sm border";
-          // イベント解除のためクローン化
           const newBtn = btn.cloneNode(true);
           btn.parentNode.replaceChild(newBtn, btn);
         } else {
           btn.className = "px-3.5 py-2 rounded-lg font-black text-sm bg-white text-slate-800 border-slate-300 hover:border-indigo-400 hover:bg-indigo-50 hover:scale-105 active:scale-95 shadow-sm border";
-          // 再度クリックイベントを登録可能にするため差し替える
           const newBtn = btn.cloneNode(true);
           newBtn.addEventListener("mousedown", () => {
             addOrderQuizAnswer(symbolText);
@@ -883,7 +874,6 @@
       });
     }
 
-    // 並び替え判定
     function judgeOrderQuiz() {
       const fb = document.getElementById("order-feedback");
       fb.classList.remove("hidden");
@@ -894,7 +884,6 @@
         return;
       }
 
-      // 答え合わせ
       let mistakeCount = 0;
       let wrongDetails = [];
 
@@ -908,22 +897,23 @@
       if (mistakeCount === 0) {
         fb.className = "p-4 rounded-xl text-center font-bold bg-emerald-50 border border-emerald-200 text-emerald-800";
         fb.innerHTML = `🎉 パーフェクト！正解です！<br>
-          <span class="text-sm font-semibold">Li から Au まで順番を完璧に覚えられています！</span>`;
+          <span class="text-sm font-semibold">Li(リッチ) から Au(金) まで順番を完璧に覚えられています！</span>`;
       } else {
         fb.className = "p-4 rounded-xl text-left font-bold bg-rose-50 border border-rose-200 text-rose-800 max-w-xl mx-auto space-y-2";
         fb.innerHTML = `
           <div class="text-center text-lg">❌ 不正解です（${mistakeCount}箇所の誤り）</div>
-          <div class="text-xs font-semibold text-rose-950 divide-y divide-rose-200/50">
+          <div class="text-xs font-semibold text-rose-950 divide-y divide-rose-200/50 max-h-48 overflow-y-auto">
             ${wrongDetails.map(item => `<div class="py-1">${item}</div>`).join("")}
           </div>
-          <p class="text-[11px] text-slate-500 text-center font-normal mt-2">※語呂合わせ「リカの姉ちゃんまああてにすんな…」を頼りに順序を見直してみましょう！</p>
+          <p class="text-[11px] text-slate-500 text-center font-normal mt-2">※語呂合わせ「リッチから借りよか な まああてにするな ひどすぎる借金」をおさらいしてみましょう！</p>
         `;
       }
     }
 
 
-    // --- 例題クイズ2 (両隣を答えよ) ---
+    // --- ③: 両隣クイズ ---
     function generateQuiz1() {
+      // 最初のLi(0)と最後のAu(16)は片方しかないので範囲から除外（1〜15からランダム）
       const randomIndex = Math.floor(Math.random() * (METAL_SERIES.length - 2)) + 1;
       currentQ1Target = {
         index: randomIndex,
@@ -963,23 +953,81 @@
       if (isLeftCorrect && isRightCorrect) {
         fb.className = "p-4 rounded-xl text-center font-bold bg-emerald-50 border border-emerald-200 text-emerald-800";
         fb.innerHTML = `🎉 正解です！<br>
-          <span class="text-sm font-semibold">${currentQ1Target.metal.symbol} の左隣（イオン化大）は <b>${currentQ1Target.left.symbol}</b>、右隣（イオン化小）は <b>${currentQ1Target.right.symbol}</b> です。</span>`;
+          <span class="text-sm font-semibold">${currentQ1Target.metal.symbol} の左隣（イオン化傾向大）は <b>${currentQ1Target.left.symbol}</b>、右隣（イオン化傾向小）は <b>${currentQ1Target.right.symbol}</b> です。</span>`;
       } else {
         fb.className = "p-4 rounded-xl text-center font-bold bg-rose-50 border border-rose-200 text-rose-800";
         let errText = "❌ 不正解です。<br>";
-        if (!isLeftCorrect) errText += `左隣「${userLeft}」は誤りです。正解は <b>${currentQ1Target.left.symbol}</b> です。<br>`;
-        if (!isRightCorrect) errText += `右隣「${userRight}」は誤りです。正解は <b>${currentQ1Target.right.symbol}</b> です。`;
+        if (!isLeftCorrect) errText += `左隣「${userLeft}」は誤りです（正解は <b>${currentQ1Target.left.symbol}</b>）。<br>`;
+        if (!isRightCorrect) errText += `右隣「${userRight}」は誤りです（正解は <b>${currentQ1Target.right.symbol}</b>）。`;
         fb.innerHTML = errText;
       }
     }
 
-    // --- 例題クイズ3 (性質記述から元素特定) ---
-    function generateQuiz2() {
-      const randomQ = METAL_QUIZ_DATA[Math.floor(Math.random() * METAL_QUIZ_DATA.length)];
-      currentQ2Target = randomQ;
 
-      document.getElementById("q2-description-text").innerText = randomQ.text;
-      
+    // --- ④: 完全動的「反応記述クイズ」生成ロジック ---
+    function generateQuiz2() {
+      // 17元素の中からランダムにターゲットを決定（基準水素(H)は少し性質記述が作り難いため対象外に設定）
+      let randIdx;
+      do {
+        randIdx = Math.floor(Math.random() * METAL_SERIES.length);
+      } while (METAL_SERIES[randIdx].symbol === "H");
+
+      const target = METAL_SERIES[randIdx];
+
+      // ターゲット金属の物性パラメータ
+      const airLevel = target.air;
+      const waterLevel = target.water;
+      const acidLevel = target.acid;
+
+      // 反応記述（日本語）をDESCRIPTION_TEXTSマップから完全自動取得
+      const airDesc = DESCRIPTION_TEXTS.air[airLevel];
+      const waterDesc = DESCRIPTION_TEXTS.water[waterLevel];
+      const acidDesc = DESCRIPTION_TEXTS.acid[acidLevel];
+
+      // 特殊条件（不動態や王水、保存方法など）の追加ヒントを難易度向上・個別同定のために追加
+      let specialDesc = "";
+      if (target.symbol === "Na") specialDesc = "非常に反応性が高いため、保存時は空気や水を避けて『灯油中』に沈めて保存されます。";
+      else if (target.symbol === "Li") specialDesc = "最もイオン化傾向が大きな金属です。";
+      else if (target.symbol === "K") specialDesc = "常温の水に入れると、発生した水素が瞬時に反応熱で紫色の炎を上げて燃焼するほど高い活性を誇ります。";
+      else if (target.symbol === "Mg") specialDesc = "実用金属材料として最も軽く、カメラのフレームや合金材料に多用される元素です。";
+      else if (target.symbol === "Al") specialDesc = "濃硝酸などと接すると、表面に緻密な酸化被膜である『不動態』を形成して反応が止まる性質を持っています。";
+      else if (target.symbol === "Pb") specialDesc = "塩酸や硫酸などの特定の酸に浸けると、表面に水に溶けにくい塩化鉛や硫酸鉛の膜ができるため、反応が途中で止まり溶けにくくなります。";
+      else if (target.symbol === "Cu") specialDesc = "空気中で強熱されると黒色の酸化物（酸化銅(II)）へ変化します。酸化性酸に溶解した際は、美しい青色の溶液になります。";
+      else if (target.symbol === "Hg") specialDesc = "常温（常圧）で唯一『液体』の状態をとる非常に特殊な金属元素です。";
+      else if (target.symbol === "Ag") specialDesc = "電気・熱の伝導性が金属中で最も高く、写真の感光剤や鏡の銀鏡反応などにも用いられます。";
+
+      // 出題文を構成
+      const problemParts = [];
+      problemParts.push(`● 【乾燥空気との反応】: ${airDesc}`);
+      problemParts.push(`● 【水との反応】: ${waterDesc}`);
+      problemParts.push(`● 【酸との反応】: ${acidDesc}`);
+      if (specialDesc) {
+        problemParts.push(`🌟 【特殊な物性・特徴】: ${specialDesc}`);
+      }
+
+      // 文章の順序を少しシャッフル（難易度変化。今回は読みやすさ重視で直列）
+      const questionText = problemParts.join("<br>");
+
+      // 難易度の算定
+      let difficulty = "普通";
+      if (airLevel === 1 && waterLevel === 0 && acidLevel === 2) difficulty = "やや難 (希酸のみ可溶グループ)";
+      else if (airLevel === 3) difficulty = "初級 (高活性グループ)";
+      else if (acidLevel === 0) difficulty = "中級 (不活性・貴金属)";
+
+      // HTML出力に設定
+      document.getElementById("q2-description-text").innerHTML = questionText;
+      document.getElementById("quiz2-hint-difficulty").innerText = `難易度: ${difficulty}`;
+
+      currentQ2Target = {
+        correctSymbol: target.symbol,
+        explanation: `${target.name} (${target.symbol}) の反応性: <br>
+          ・空気: ${airDesc}<br>
+          ・水: ${waterDesc}<br>
+          ・酸: ${acidDesc}<br>
+          ※ ${target.desc}`
+      };
+
+      // 解答プルダウンクリア
       document.getElementById("q2-ans-metal").value = "";
       const fb = document.getElementById("quiz2-feedback");
       fb.classList.add("hidden");
@@ -1004,12 +1052,12 @@
       if (userAns === currentQ2Target.correctSymbol) {
         fb.className = "p-4 rounded-xl text-center font-bold bg-emerald-50 border border-emerald-200 text-emerald-800";
         fb.innerHTML = `🎉 正解です！ 正解は <b>${currentQ2Target.correctSymbol}</b> です。<br>
-          <p class="text-xs font-normal mt-2 text-emerald-950">${currentQ2Target.explanation}</p>`;
+          <p class="text-xs font-normal mt-2 text-emerald-950 text-left bg-white p-3 rounded border border-emerald-100">${currentQ2Target.explanation}</p>`;
       } else {
         fb.className = "p-4 rounded-xl text-center font-bold bg-rose-50 border border-rose-200 text-rose-800";
         fb.innerHTML = `❌ 不正解です。あなたが選んだ「${userAns}」ではありません。<br>
           <span class="text-sm font-semibold">正しい正解は <b>${currentQ2Target.correctSymbol}</b> です。</span>
-          <p class="text-xs font-normal mt-2 text-rose-950">${currentQ2Target.explanation}</p>`;
+          <p class="text-xs font-normal mt-2 text-rose-950 text-left bg-white p-3 rounded border border-rose-100">${currentQ2Target.explanation}</p>`;
       }
     }
 
@@ -1159,9 +1207,9 @@
 
         banner.className = "p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm";
         icon.innerText = "📝";
-        title.innerText = "反応記述クイズ";
+        title.innerText = "反応記述クイズ (完全自動生成)";
         title.className = "font-bold text-emerald-950 text-sm sm:text-base";
-        desc.innerText = "問題文に示される具体的な化学反応の性質を読み、どの金属元素記号に該当するかを特定して当ててください。";
+        desc.innerText = "金属データベースの反応条件パラメータから完全自動生成された、化学変化の条件を見て、金属を特定するクイズです。";
         desc.className = "text-xs sm:text-sm text-emerald-800";
 
         document.getElementById("btn-fill-correct").classList.add("opacity-50", "cursor-not-allowed");
