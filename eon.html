@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>金属イオン化列 - 総合学習システム</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* 横スクロールバーのカスタマイズ */
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+      border: 2px solid #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* 擬似スライダーレールの背景デザイン */
+    .slider-rail {
+      position: absolute;
+      top: 50%;
+      left: 40px; /* 最初のセルの半分 */
+      right: 40px; /* 最後のセルの半分 */
+      height: 4px;
+      transform: translateY(-50%);
+      background-color: #e2e8f0;
+      border-radius: 2px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .slider-rail-active {
+      position: absolute;
+      top: 50%;
+      left: 40px;
+      height: 4px;
+      transform: translateY(-50%);
+      background-color: #4f46e5;
+      border-radius: 2px;
+      z-index: 2;
+      pointer-events: none;
+      transition: width 0.2s ease;
+    }
+
+    /* つまみ（ノブ）のスタイル */
+    .slider-knob {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: #4f46e5;
+      border: 3px solid white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 10;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.2s;
+    }
+
+    .slider-knob:hover {
+      transform: scale(1.2);
+      background-color: #4338ca;
+    }
+
+    .slider-knob.correct {
+      background-color: #10b981 !important;
+      border-color: white !important;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.7);
+    }
+
+    .slider-knob.incorrect {
+      background-color: #ef4444 !important;
+      border-color: white !important;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans flex flex-col justify-between">
+
+  <!-- ヘッダー -->
+  <header class="bg-gradient-to-r from-indigo-700 to-violet-800 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-5 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 bg-white/10 rounded-lg">
+          <i class="fa-solid fa-graduation-cap text-2xl text-indigo-200"></i>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">金属イオン化列学習システム</h1>
+          <p class="text-xs text-indigo-200 mt-0.5">スライダー操作、元素配列、前後元素、反応記述クイズをトータルサポート</p>
+        </div>
+      </div>
+      <!-- モード切り替えタブ -->
+      <div class="flex flex-wrap gap-2 justify-center">
+        <button id="btn-practice-mode" class="px-3 py-1.5 rounded-lg bg-white text-indigo-900 font-bold text-xs sm:text-sm shadow transition duration-150 flex items-center gap-1">
+          <i class="fa-solid fa-sliders"></i> ① 反応スライダー
+        </button>
+        <button id="btn-order-mode" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow transition duration-150 flex items-center gap-1 border border-indigo-400/30">
+          <i class="fa-solid fa-arrow-down-a-z"></i> ② イオン化列並び替え
+        </button>
+        <button id="btn-quiz1-mode" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow transition duration-150 flex items-center gap-1 border border-indigo-400/30">
+          <i class="fa-solid fa-arrows-left-right"></i> ③ 両隣クイズ
+        </button>
+        <button id="btn-quiz2-mode" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow transition duration-150 flex items-center gap-1 border border-indigo-400/30">
+          <i class="fa-solid fa-receipt"></i> ④ 反応記述クイズ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 flex-grow w-full space-y-6">
+    
+    <!-- モードバナー -->
+    <div id="mode-banner" class="p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm">
+      <div class="flex items-start gap-3">
+        <span class="text-2xl mt-0.5" id="mode-icon">🧪</span>
+        <div>
+          <h3 class="font-bold text-indigo-950 text-sm sm:text-base" id="mode-title">自由練習モード</h3>
+          <p class="text-xs sm:text-sm text-indigo-800" id="mode-desc">各行の反応条件に合わせて、スライダーのつまみを左右に動かしたり、対応する金属のマスをクリックして設定してください！</p>
+        </div>
+      </div>
+      <div class="flex gap-2 self-stretch sm:self-auto justify-end">
+        <button id="btn-reset" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1 shadow-sm">
+          <i class="fa-solid fa-arrow-rotate-left text-slate-500"></i> リセット
+        </button>
+        <button id="btn-fill-correct" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition flex items-center gap-1 shadow-sm">
+          <i class="fa-solid fa-wand-magic-sparkles text-emerald-600"></i> 正解を入力
+        </button>
+      </div>
+    </div>
+
+    <!-- クイズセクション①: イオン化列並び替え (初期非表示) -->
+    <div id="order-quiz-section" class="hidden bg-white p-6 rounded-xl shadow-md border border-slate-200 space-y-6">
+      <div class="flex justify-between items-center border-b pb-3 border-slate-100">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-arrow-down-a-z text-indigo-600"></i>
+          例題クイズ2: イオン化列の順番を並び替えよ！
+        </h2>
+        <button onclick="startOrderQuiz()" class="text-xs px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg border border-indigo-200 font-bold transition flex items-center gap-1">
+          <i class="fa-solid fa-shuffle"></i> シャッフルして再挑戦
+        </button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-600">
+        下の「シャッフルされた元素カード」を<b>イオン化傾向が大きいもの（陽イオンになりやすいもの）から順に</b>、クリックして解答欄に並べてください。
+      </p>
+
+      <!-- 解答スロット一覧 -->
+      <div>
+        <span class="block text-xs font-bold text-slate-500 mb-2">【解答欄】（左から大きい順に並びます）</span>
+        <div id="order-answer-slots" class="grid grid-cols-6 sm:grid-cols-9 md:grid-cols-17 gap-1.5 min-h-[50px] p-2 border-2 border-dashed border-indigo-200 rounded-xl bg-indigo-50/20">
+          <!-- 選択したカードがここに並びます -->
+        </div>
+      </div>
+
+      <!-- 手持ちシャッフルカード一覧 -->
+      <div>
+        <div class="flex justify-between items-center mb-2">
+          <span class="block text-xs font-bold text-slate-500">【シャッフルされた元素カード】（クリックすると上の解答欄に移動します）</span>
+          <button onclick="clearOrderQuizAnswers()" class="text-[10px] text-red-600 font-bold border border-red-200 bg-red-50 hover:bg-red-100 px-2 py-0.5 rounded transition">
+            <i class="fa-solid fa-eraser"></i> 解答をクリア
+          </button>
+        </div>
+        <div id="order-shuffled-cards" class="flex flex-wrap gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <!-- シャッフルされた金属ボタンが動的に並びます -->
+        </div>
+      </div>
+
+      <div class="text-center pt-2">
+        <button id="btn-order-judge" class="px-8 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow transition">
+          判定する
+        </button>
+      </div>
+
+      <!-- 判定フィードバック -->
+      <div id="order-feedback" class="hidden p-4 rounded-xl text-center font-bold"></div>
+    </div>
+
+    <!-- クイズセクション②: 両隣を答えよ (初期非表示) -->
+    <div id="quiz1-section" class="hidden bg-white p-6 rounded-xl shadow-md border border-slate-200 space-y-6">
+      <div class="flex justify-between items-center border-b pb-3 border-slate-100">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-arrows-left-right text-indigo-600"></i>
+          例題クイズ3: 前後の金属を答えよ
+        </h2>
+        <button onclick="generateQuiz1()" class="text-xs px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg border border-indigo-200 font-bold transition flex items-center gap-1">
+          <i class="fa-solid fa-shuffle"></i> 次の問題へ
+        </button>
+      </div>
+      
+      <div class="p-5 bg-slate-50 rounded-lg flex flex-col md:flex-row items-center justify-center gap-6">
+        <div class="text-center md:text-left">
+          <p class="text-xs text-slate-500 uppercase font-bold tracking-wider">問題</p>
+          <p class="text-base sm:text-lg text-slate-800 font-bold mt-1">
+            イオン化列において、金属 <span id="q1-target-symbol" class="text-2xl text-indigo-600 px-3 py-1 bg-white border border-indigo-200 rounded-lg font-black mx-1 inline-block shadow-sm">Ca</span> の両隣の元素をそれぞれ答えよ。
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl mx-auto">
+        <!-- 左隣（イオン化傾向が大きい） -->
+        <div class="p-4 border border-slate-200 rounded-lg bg-slate-50/50 space-y-2">
+          <label class="block text-xs font-bold text-slate-500">
+            👈 左隣（イオン化傾向が<span class="text-red-600 font-black">より大きい</span>金属）
+          </label>
+          <select id="q1-ans-left" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm">
+            <!-- 選択肢が動的に生成されます -->
+          </select>
+        </div>
+
+        <!-- 右隣（イオン化傾向が小さい） -->
+        <div class="p-4 border border-slate-200 rounded-lg bg-slate-50/50 space-y-2">
+          <label class="block text-xs font-bold text-slate-500">
+            👉 右隣（イオン化傾向が<span class="text-blue-600 font-black">より小さい</span>金属）
+          </label>
+          <select id="q1-ans-right" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm">
+            <!-- 選択肢が動的に生成されます -->
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center pt-2">
+        <button id="btn-quiz1-judge" class="px-8 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow transition">
+          判定する
+        </button>
+      </div>
+
+      <!-- クイズ1判定フィードバック -->
+      <div id="quiz1-feedback" class="hidden p-4 rounded-xl text-center font-bold"></div>
+    </div>
+
+    <!-- クイズセクション③: 反応記述クイズ (初期非表示) -->
+    <div id="quiz2-section" class="hidden bg-white p-6 rounded-xl shadow-md border border-slate-200 space-y-6">
+      <div class="flex justify-between items-center border-b pb-3 border-slate-100">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-receipt text-indigo-600"></i>
+          例題クイズ4: 性質から金属を特定せよ
+        </h2>
+        <button onclick="generateQuiz2()" class="text-xs px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg border border-indigo-200 font-bold transition flex items-center gap-1">
+          <i class="fa-solid fa-shuffle"></i> 次の問題へ
+        </button>
+      </div>
+
+      <div class="p-5 bg-slate-50 rounded-lg">
+        <p class="text-xs text-slate-500 uppercase font-bold tracking-wider">ヒント（金属の反応性に関する記述）</p>
+        <p id="q2-description-text" class="text-base sm:text-lg text-slate-800 font-bold mt-2 leading-relaxed">
+          <!-- 問題が動的に生成されます -->
+        </p>
+      </div>
+
+      <div class="max-w-md mx-auto space-y-3">
+        <label class="block text-xs font-bold text-slate-500 text-center">この条件に当てはまる金属はどれでしょう？</label>
+        <select id="q2-ans-metal" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2.5 font-bold text-slate-800 text-center text-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm appearance-none cursor-pointer">
+          <!-- 選択肢 -->
+        </select>
+      </div>
+
+      <div class="text-center pt-2">
+        <button id="btn-quiz2-judge" class="px-8 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow transition">
+          判定する
+        </button>
+      </div>
+
+      <!-- クイズ2判定フィードバック -->
+      <div id="quiz2-feedback" class="hidden p-4 rounded-xl text-center font-bold"></div>
+    </div>
+
+    <!-- スライダー判定結果サマリー -->
+    <div id="result-summary-card" class="hidden p-5 rounded-xl border transition-all duration-300">
+      <div class="flex items-start justify-between">
+        <div class="flex gap-3">
+          <span id="summary-icon" class="text-3xl"></span>
+          <div>
+            <h4 id="summary-title" class="font-bold text-base sm:text-lg"></h4>
+            <p id="summary-text" class="text-xs sm:text-sm mt-1"></p>
+          </div>
+        </div>
+        <button onclick="hideResultSummary()" class="text-slate-400 hover:text-slate-600">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="mt-4">
+        <div class="flex justify-between text-xs font-semibold text-slate-500 mb-1">
+          <span>スライダー正解率</span>
+          <span id="summary-score-text">0 / 0項目 (0%)</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+          <div id="summary-progress-bar" class="h-full bg-indigo-600 transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- メイン：スライダーワークシート -->
+    <div id="slider-worksheet-section" class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+      
+      <!-- コントロールヘッダー -->
+      <div class="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <h2 class="font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-table text-indigo-600"></i>
+            イオン化列と反応条件の対応スライダー
+          </h2>
+          <p id="slider-hint-text" class="text-xs text-slate-500 mt-0.5">各スライダーのつまみを、正しい解説を持つ金属（目盛り）の位置へ移動させてください。</p>
+        </div>
+        <button id="btn-judge" class="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-sm">
+          <i class="fa-solid fa-square-check"></i> 判定する
+        </button>
+      </div>
+
+      <!-- 横スクロール可能エリア -->
+      <div class="overflow-x-auto custom-scrollbar bg-slate-50/20">
+        <!-- テーブル全体幅は 項目列(220px) + 金属17列(17 * 80px = 1360px) = 1580px 固定 -->
+        <div class="min-w-[1580px] w-full select-none">
+          
+          <!-- 目盛りヘッダー行 (金属元素一覧) -->
+          <div class="flex border-b border-slate-200 bg-slate-100 font-bold text-xs text-slate-600">
+            <!-- 左端項目固定 -->
+            <div class="sticky left-0 z-20 bg-slate-100 w-64 py-4 px-4 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r border-slate-200 flex flex-col justify-center">
+              <span class="text-slate-800 font-extrabold text-sm">反応条件（現象）</span>
+              <span class="text-[10px] text-slate-500 font-normal mt-0.5">※金属マスをクリックしてポイント移動</span>
+            </div>
+            <!-- 金属記号 17個 -->
+            <div class="flex flex-1" id="metal-indicator-row">
+              <!-- JSで動的に17個の金属目盛りを生成します -->
+            </div>
+          </div>
+
+          <!-- スライダー本体の行コンテナ -->
+          <div id="sliders-container" class="divide-y divide-slate-100 bg-white">
+            <!-- JSで動的に各反応条件のスライダー行を生成します -->
+          </div>
+
+        </div>
+      </div>
+
+      <div class="p-4 bg-slate-50 text-xs text-slate-500 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-2">
+        <span>💡 金属の文字（目盛り）をクリックすると、つまみがそこへ瞬時に移動します。</span>
+        <div class="flex gap-4">
+          <span class="flex items-center gap-1"><span class="w-3 h-3 bg-emerald-500 rounded-full"></span> 正解のポイント</span>
+          <span class="flex items-center gap-1"><span class="w-3 h-3 bg-rose-500 rounded-full"></span> 不正解のポイント</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 下部：語呂合わせ＆早見表カード -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- 語呂合わせカード -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base border-b pb-2 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-music text-violet-600"></i>
+            語呂合わせで覚える！
+          </h3>
+          <div class="space-y-2 text-xs">
+            <div class="p-2 bg-slate-50 rounded-lg">
+              <span class="font-extrabold text-indigo-700">Li K Ca Na</span>
+              <p class="text-slate-600 font-medium">リカの姉ちゃん (り・か・ね・ま)</p>
+            </div>
+            <div class="p-2 bg-slate-50 rounded-lg">
+              <span class="font-extrabold text-indigo-700">Mg Al Zn Fe Ni Sn Pb</span>
+              <p class="text-slate-600 font-medium">まああてにすんな (ま・あ・あ・て・に・すん・な)</p>
+            </div>
+            <div class="p-2 bg-slate-50 rounded-lg">
+              <span class="font-extrabold text-indigo-700">(H) Cu Hg Ag Pt Au</span>
+              <p class="text-slate-600 font-medium">ひどすぎる借金 (ひ・く・す・ぎ・る・しゃっきん)</p>
+            </div>
+          </div>
+        </div>
+        <div class="text-[11px] text-slate-400 mt-3 text-center italic">※ H (水素) はイオン化傾向の基準値です</div>
+      </div>
+
+      <!-- 反応早見リファレンス -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <h3 class="font-bold text-slate-900 text-sm sm:text-base border-b pb-2 mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-circle-info text-emerald-600"></i>
+          反応性と金属の関係（ヒント）
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="space-y-2">
+            <h4 class="font-bold text-indigo-900">💨 空気との反応</h4>
+            <ul class="space-y-1 text-slate-600 list-disc pl-4">
+              <li><strong>常温速やか:</strong> Li, K, Ca, Na</li>
+              <li><strong>常温徐々に:</strong> Mg</li>
+              <li><strong>加熱で酸化:</strong> Al, Zn, Fe, Ni, Sn, Pb, Cu, Hg</li>
+              <li><strong>酸化されない:</strong> Ag, Pt, Au</li>
+            </ul>
+          </div>
+          <div class="space-y-2">
+            <h4 class="font-bold text-blue-900">💧 水・酸との反応</h4>
+            <ul class="space-y-1 text-slate-600 list-disc pl-4">
+              <li><strong>常温水:</strong> Li, K, Ca, Na</li>
+              <li><strong>熱水:</strong> Mgのみ</li>
+              <li><strong>高温水蒸気:</strong> Al, Zn, Fe</li>
+              <li><strong>希酸に可溶:</strong> Pbより左 (水素発生)</li>
+              <li><strong>酸化性酸:</strong> Ag, Hg, Cu (水素は出ない)</li>
+              <li><strong>王水のみ:</strong> Pt, Au</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="bg-slate-900 text-slate-400 py-6 mt-12 border-t border-slate-800 text-center">
+    <div class="max-w-7xl mx-auto px-4 space-y-2">
+      <p class="text-sm">金属のイオン化列スライダー＆記述クイズ学習システム</p>
+      <p class="text-xs text-slate-600">© 2026 Ionization Slider Interactive. All Rights Reserved.</p>
+    </div>
+  </footer>
+
+  <!-- 制御ロジックJavaScript -->
+  <script>
+    // 17種類の金属元素データ（正しい並び順 = イオン化傾向大→小）
+    const METAL_SERIES = [
+      { symbol: "Li", name: "リチウム" },
+      { symbol: "K",  name: "カリウム" },
+      { symbol: "Ca", name: "カルシウム" },
+      { symbol: "Na", name: "ナトリウム" },
+      { symbol: "Mg", name: "マグネシウム" },
+      { symbol: "Al", name: "アルミニウム" },
+      { symbol: "Zn", name: "亜鉛" },
+      { symbol: "Fe", name: "鉄" },
+      { symbol: "Ni", name: "ニッケル" },
+      { symbol: "Sn", name: "スズ" },
+      { symbol: "Pb", name: "鉛" },
+      { symbol: "H",  name: "水素" },
+      { symbol: "Cu", name: "銅" },
+      { symbol: "Hg", name: "水銀" },
+      { symbol: "Ag", name: "銀" },
+      { symbol: "Pt", name: "白金" },
+      { symbol: "Au", name: "金" }
+    ];
+
+    // 各スライダーの条件設定
+    const SLIDER_QUESTIONS = [
+      // 1. 空気
+      { id: "air_fast", category: "空気", label: "常温で速やかに酸化される", correctIndex: 3, correctSymbol: "Na", color: "amber", desc: "常温の乾燥空気中で、速やかに光沢を失い酸化被膜を作る金属（Li, K, Ca, Na）の代表例。" },
+      { id: "air_heat", category: "空気", label: "加熱により酸化される", correctIndex: 5, correctSymbol: "Al", color: "amber", desc: "加熱（または強熱）によって酸化される金属（Mg〜Cu、Hg）のうち、不動態被膜を作る性質を持つ代表例。" },
+      { id: "air_strong_heat", category: "空気", label: "強熱により酸化される", correctIndex: 13, correctSymbol: "Hg", color: "amber", desc: "加熱で酸化されるが、さらに強熱すると逆に分解する、常温液体金属としての境界ポイント。" },
+      
+      // 2. 水
+      { id: "water_cold", category: "水", label: "常温の水と激しく反応し水素を発生する", correctIndex: 3, correctSymbol: "Na", color: "blue", desc: "常温の水と猛烈に反応し、水素分子を発生させて強塩基の水酸化物溶液を作る金属（Li, K, Ca, Na）。" },
+      { id: "water_hot", category: "水", label: "熱水と反応して水素を発生する", correctIndex: 4, correctSymbol: "Mg", color: "blue", desc: "常温の水には反応しないが、沸騰した熱水と徐々に反応して水素を出す、イオン化列第5位 of 金属。" },
+      { id: "water_steam", category: "水", label: "高温の水蒸気と反応して水素を発生する", correctIndex: 7, correctSymbol: "Fe", color: "blue", desc: "常温の水や熱水には不活性だが、赤熱状態で水蒸気を通すと反応する金属（Al, Zn, Fe）の代表例。" },
+
+      // 3. 酸
+      { id: "acid_dilute", category: "酸", label: "希酸に溶けて水素を発生する（限界の金属）", correctIndex: 10, correctSymbol: "Pb", color: "emerald", desc: "塩酸や希硫酸などの非酸化性の酸に溶けて水素を発生できる、イオン化列におけるギリギリ限界の金属。" },
+      { id: "acid_oxidizing", category: "酸", label: "酸化力のある酸（硝酸・熱濃硫酸）に溶ける", correctIndex: 12, correctSymbol: "Cu", color: "emerald", desc: "塩酸などの希酸には溶けないが、硝酸（希・濃）や熱濃硫酸などの強い酸化作用を持つ酸には反応して溶ける代表例。" },
+      { id: "acid_aqua_regia", category: "酸", label: "王水にしか溶けない", correctIndex: 15, correctSymbol: "Pt", color: "emerald", desc: "硝酸にも熱濃硫酸にもびくともせず、濃塩酸と濃硝酸を3:1で混合した「王水」によってのみ溶解する極めて安定な金属。" }
+    ];
+
+    // クイズ用性質データ（例題モード2のデータベース）
+    const METAL_QUIZ_DATA = [
+      {
+        text: "この金属は、常温の水とは反応しないが熱水とは徐々に反応して水素を発生する。また常温で空気中で徐々に被膜を作る。",
+        correctSymbol: "Mg",
+        explanation: "マグネシウム(Mg)は、常温の水とは反応しませんが、熱水とは水酸化マグネシウムとなって水素を発生します。"
+      },
+      {
+        text: "この金属は、希酸（希塩酸や希硫酸）には表面に不溶性の塩の被膜をつくるためほとんど溶けないが、イオン化傾向的には水素より大きく、希酸に溶ける限界値近くに位置する金属である。",
+        correctSymbol: "Pb",
+        explanation: "鉛(Pb)はイオン化傾向が水素(H)より大きいですが、硫酸塩(PbSO₄)や塩化物(PbCl₂)が難溶性で金属表面を覆うため、希硫酸や希塩酸には表面反応しか進行しません。"
+      },
+      {
+        text: "この金属は希酸には溶けないが、硝酸や熱濃硫酸といった酸化力のある酸にはよく溶ける。また、常温の空気中ではほとんど変化しないが、空気中で加熱すると黒色の物質(酸化物)へと変化する。",
+        correctSymbol: "Cu",
+        explanation: "銅(Cu)は水素よりイオン化傾向が小さいため希酸には不溶ですが、酸化性酸（濃硝酸・希硝酸・熱濃硫酸）に溶けます。加熱すると酸化銅(II)(CuO)の黒色被膜になります。"
+      },
+      {
+        text: "この金属は強熱すると酸化されるが、極めて常温で液体の特異な金属であり、酸化性の酸である濃硝酸や熱濃硫酸にはよく溶ける。",
+        correctSymbol: "Hg",
+        explanation: "水銀(Hg)は常温で唯一の液体金属です。熱濃硫酸や硝酸には溶け、空気中で強熱（約350℃）すると酸化水銀(II)になります。"
+      },
+      {
+        text: "常温の乾燥空気中で極めて速やかに光沢を失い酸化被膜をつくる。水に入れると火花を出して激しく反応し、水酸化ナトリウム水溶液を生じる。",
+        correctSymbol: "Na",
+        explanation: "ナトリウム(Na)はアルカリ金属であり、空気中の酸素・水分と速やかに反応するため灯油中に保管します。冷水とも激しく爆発的に反応します。"
+      },
+      {
+        text: "この金属は、いかなる酸（熱濃硫酸、濃硝酸など）を単独で注いでも溶けず、塩酸と硝酸を3：1で混合した「王水」でのみ溶ける代表的な貴金属。イオン化傾向は金(Au)に次いで下から2番目である。",
+        correctSymbol: "Pt",
+        explanation: "白金(Pt)は王水にのみ溶け、濃硝酸などの強酸化性酸にも溶解しません。"
+      },
+      {
+        text: "イオン化傾向が鉄(Fe)より少し小さく、希酸には徐々に溶ける。常温の水や熱水には全く反応しない。乾いた空気中では安定で加熱すると酸化される、コインや合金にも利用される金属である。",
+        correctSymbol: "Ni",
+        explanation: "ニッケル(Ni)は、鉄(Fe)と錫(Sn)の間に位置し、希酸にゆっくり溶ける性質を持ちます。"
+      }
+    ];
+
+    let userSelections = {};
+    let currentMode = "practice"; // "practice", "order", "quiz1", "quiz2"
+    let currentQ1Target = null; 
+    let currentQ2Target = null; 
+
+    // イオン化列順序クイズ用ステート
+    let orderQuizAnswers = []; // ユーザーが現在選んだ元素記号の並び順配列
+
+    // 起動時
+    window.onload = function() {
+      generateMetalIndicators();
+      initSelections();
+      renderSliders();
+      setupEventListeners();
+      populateQuizDropdowns();
+    };
+
+    // 金属の目盛り列生成
+    function generateMetalIndicators() {
+      const container = document.getElementById("metal-indicator-row");
+      container.innerHTML = "";
+
+      METAL_SERIES.forEach((metal, idx) => {
+        const div = document.createElement("div");
+        div.className = "w-20 text-center py-3 flex flex-col justify-center items-center border-l border-slate-200 bg-indigo-50/20 cursor-pointer hover:bg-indigo-100/40 transition-colors";
+        div.style.minWidth = "80px";
+        div.innerHTML = `
+          <span class="text-sm font-extrabold text-indigo-900 tracking-wider">${metal.symbol}</span>
+          <span class="text-[10px] text-slate-400 font-normal mt-0.5">${metal.name}</span>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // スライダー解答状態の初期化
+    function initSelections() {
+      SLIDER_QUESTIONS.forEach(q => {
+        userSelections[q.id] = 0;
+      });
+    }
+
+    // スライダー行の構築
+    function renderSliders() {
+      const container = document.getElementById("sliders-container");
+      container.innerHTML = "";
+
+      SLIDER_QUESTIONS.forEach((q) => {
+        const row = document.createElement("div");
+        row.className = "flex items-stretch hover:bg-slate-50/40 transition-colors";
+        row.id = `row-container-${q.id}`;
+
+        // 左端ラベル
+        const labelBg = q.color === 'amber' ? 'bg-amber-50/70 border-amber-100 text-amber-950' : 
+                        (q.color === 'blue' ? 'bg-sky-50/70 border-sky-100 text-sky-950' : 'bg-emerald-50/70 border-emerald-100 text-emerald-950');
+        const icon = q.color === 'amber' ? 'fa-wind text-amber-600' : (q.color === 'blue' ? 'fa-droplet text-sky-600' : 'fa-flask text-emerald-600');
+
+        const labelDiv = document.createElement("div");
+        labelDiv.className = `sticky left-0 z-20 w-64 py-5 px-4 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r border-slate-200 flex flex-col justify-center gap-1 ${labelBg}`;
+        labelDiv.innerHTML = `
+          <div class="flex items-start gap-2">
+            <span class="mt-1"><i class="fa-solid ${icon} text-xs"></i></span>
+            <span class="font-extrabold text-xs sm:text-sm tracking-tight leading-snug">${q.label}</span>
+          </div>
+          <span id="current-point-hint-${q.id}" class="text-[10px] font-bold mt-1 text-indigo-700 bg-white/80 px-1.5 py-0.5 rounded border border-indigo-100 w-fit">現在の指針: Li</span>
+          <div id="feedback-${q.id}" class="text-[11px] font-black mt-1 hidden"></div>
+        `;
+        row.appendChild(labelDiv);
+
+        // スライダー全体幅
+        const sliderWrapper = document.createElement("div");
+        sliderWrapper.className = "flex-1 relative flex items-center";
+        sliderWrapper.style.width = "1360px";
+        sliderWrapper.style.minWidth = "1360px";
+
+        // レール
+        const rail = document.createElement("div");
+        rail.className = "slider-rail";
+        sliderWrapper.appendChild(rail);
+
+        const activeRail = document.createElement("div");
+        activeRail.className = "slider-rail-active";
+        activeRail.id = `active-rail-${q.id}`;
+        sliderWrapper.appendChild(activeRail);
+
+        // つまみ
+        const knob = document.createElement("div");
+        knob.className = "slider-knob absolute";
+        knob.id = `knob-${q.id}`;
+        knob.setAttribute("data-qid", q.id);
+        sliderWrapper.appendChild(knob);
+
+        // セルクリックジャンプ対応
+        const cellsWrapper = document.createElement("div");
+        cellsWrapper.className = "absolute inset-0 flex z-10";
+        
+        METAL_SERIES.forEach((metal, idx) => {
+          const cell = document.createElement("div");
+          cell.className = "w-20 h-full flex items-center justify-center cursor-pointer";
+          cell.style.minWidth = "80px";
+          cell.addEventListener("mousedown", () => {
+            // 練習モードの時のみ入力を受け付ける
+            if (currentMode === "practice") {
+              moveKnobTo(q.id, idx);
+            }
+          });
+          cellsWrapper.appendChild(cell);
+        });
+        sliderWrapper.appendChild(cellsWrapper);
+
+        row.appendChild(sliderWrapper);
+        container.appendChild(row);
+
+        updateKnobPosition(q.id, userSelections[q.id], false);
+      });
+    }
+
+    // つまみ移動
+    function moveKnobTo(qid, idx) {
+      userSelections[qid] = idx;
+      updateKnobPosition(qid, idx, true);
+      clearFeedback(qid);
+    }
+
+    // つまみの物理位置更新
+    function updateKnobPosition(qid, idx, animate) {
+      const knob = document.getElementById(`knob-${qid}`);
+      const activeRail = document.getElementById(`active-rail-${qid}`);
+      const hint = document.getElementById(`current-point-hint-${qid}`);
+      if (!knob) return;
+
+      const cellWidth = 80;
+      const leftOffset = 40 + (idx * cellWidth) - 11;
+
+      if (animate) {
+        knob.style.transition = "left 0.2s cubic-bezier(0.16, 1, 0.3, 1)";
+      } else {
+        knob.style.transition = "none";
+      }
+
+      knob.style.left = `${leftOffset}px`;
+
+      const activeWidth = idx * cellWidth;
+      activeRail.style.width = `${activeWidth}px`;
+
+      const metal = METAL_SERIES[idx];
+      hint.innerText = `現在の指針: ${metal.symbol} (${metal.name})`;
+    }
+
+    function clearFeedback(qid) {
+      const fb = document.getElementById(`feedback-${qid}`);
+      const knob = document.getElementById(`knob-${qid}`);
+      const container = document.getElementById(`row-container-${qid}`);
+      
+      if (fb) {
+        fb.classList.add("hidden");
+        fb.innerText = "";
+      }
+      if (knob) {
+        knob.classList.remove("correct", "incorrect");
+      }
+      if (container) {
+        container.classList.remove("bg-emerald-50/40", "bg-rose-50/40");
+      }
+    }
+
+    // 自由練習モードスライダー判定
+    function judgeAnswers() {
+      let correctCount = 0;
+      const totalQuestions = SLIDER_QUESTIONS.length;
+
+      SLIDER_QUESTIONS.forEach(q => {
+        const userIndex = userSelections[q.id];
+        const fb = document.getElementById(`feedback-${q.id}`);
+        const knob = document.getElementById(`knob-${q.id}`);
+        const container = document.getElementById(`row-container-${q.id}`);
+
+        fb.classList.remove("hidden");
+
+        if (userIndex === q.correctIndex) {
+          correctCount++;
+          knob.classList.add("correct");
+          container.classList.add("bg-emerald-50/40");
+          showTextFeedback(fb, "✅ 正解", "text-emerald-700 bg-emerald-100 border-emerald-300");
+        } else {
+          knob.classList.add("incorrect");
+          container.classList.add("bg-rose-50/40");
+          showTextFeedback(fb, `❌ 正解は 「${q.correctSymbol}」`, "text-rose-700 bg-rose-100 border-rose-300");
+        }
+      });
+
+      const percentage = Math.round((correctCount / totalQuestions) * 100);
+      showResultSummary(correctCount, totalQuestions, percentage);
+    }
+
+    function showTextFeedback(element, text, borderStyleClasses) {
+      element.className = `text-[11px] font-bold mt-1 text-center py-0.5 px-2 rounded border w-fit ${borderStyleClasses}`;
+      element.innerText = text;
+    }
+
+    function showResultSummary(correct, total, percentage) {
+      const summaryCard = document.getElementById("result-summary-card");
+      const icon = document.getElementById("summary-icon");
+      const title = document.getElementById("summary-title");
+      const text = document.getElementById("summary-text");
+      const scoreText = document.getElementById("summary-score-text");
+      const progressBar = document.getElementById("summary-progress-bar");
+
+      summaryCard.classList.remove("hidden");
+
+      if (percentage === 100) {
+        summaryCard.className = "p-5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 transition-all duration-300";
+        icon.innerText = "🏆";
+        title.innerText = "パーフェクト！素晴らしい化学の理解力です！";
+        text.innerText = "全9項目のスライダーを該当する適正元素へ正確に導くことができました！";
+        progressBar.className = "h-full bg-emerald-600 transition-all duration-500";
+      } else if (percentage >= 70) {
+        summaryCard.className = "p-5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-900 transition-all duration-300";
+        icon.innerText = "🥈";
+        title.innerText = "素晴らしい！あと一歩です";
+        text.innerText = "一部の例外的な反応の性質以外、完璧な理解を証明できています。";
+        progressBar.className = "h-full bg-indigo-600 transition-all duration-500";
+      } else {
+        summaryCard.className = "p-5 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 transition-all duration-300";
+        icon.innerText = "📚";
+        title.innerText = "基礎知識と各目盛りを再確認しましょう";
+        text.innerText = "下方の早見用まとめカードや語呂合わせを参考にして、再構築してみましょう！";
+        progressBar.className = "h-full bg-rose-500 transition-all duration-500";
+      }
+
+      scoreText.innerText = `${correct} / ${total} スライダー (${percentage}%)`;
+      progressBar.style.width = `${percentage}%`;
+
+      summaryCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function hideResultSummary() {
+      const summaryCard = document.getElementById("result-summary-card");
+      if (summaryCard) {
+        summaryCard.classList.add("hidden");
+      }
+    }
+
+    // 各クイズのプルダウン選択肢登録
+    function populateQuizDropdowns() {
+      const leftSelect = document.getElementById("q1-ans-left");
+      const rightSelect = document.getElementById("q1-ans-right");
+      const targetSelect = document.getElementById("q2-ans-metal");
+
+      const selectTemplate = `<option value="">-- 金属を選択 --</option>` + 
+        METAL_SERIES.map(metal => `<option value="${metal.symbol}">${metal.symbol} (${metal.name})</option>`).join("");
+
+      leftSelect.innerHTML = selectTemplate;
+      rightSelect.innerHTML = selectTemplate;
+      targetSelect.innerHTML = selectTemplate;
+    }
+
+
+    // --- 新設クイズ：イオン化列並び替えクイズ ---
+    function startOrderQuiz() {
+      orderQuizAnswers = [];
+      const shuffled = [...METAL_SERIES].sort(() => Math.random() - 0.5);
+
+      renderOrderAnswerSlots();
+      renderOrderShuffledCards(shuffled);
+
+      const fb = document.getElementById("order-feedback");
+      fb.classList.add("hidden");
+      fb.innerText = "";
+    }
+
+    // 解答スロットの描画
+    function renderOrderAnswerSlots() {
+      const container = document.getElementById("order-answer-slots");
+      container.innerHTML = "";
+
+      for (let i = 0; i < METAL_SERIES.length; i++) {
+        const slot = document.createElement("div");
+        slot.className = "h-14 border border-slate-300 bg-white rounded-lg flex flex-col items-center justify-center font-black shadow-sm text-sm relative";
+        
+        // 順番ラベル (1〜17)
+        const rankLabel = document.createElement("span");
+        rankLabel.className = "absolute top-1 left-1 text-[9px] text-slate-400 font-bold";
+        rankLabel.innerText = i + 1;
+        slot.appendChild(rankLabel);
+
+        if (orderQuizAnswers[i]) {
+          const sym = orderQuizAnswers[i];
+          const mInfo = METAL_SERIES.find(m => m.symbol === sym);
+          slot.classList.add("border-indigo-400", "bg-indigo-50/50");
+          
+          const symbolSpan = document.createElement("span");
+          symbolSpan.className = "text-indigo-800 text-sm font-extrabold mt-2";
+          symbolSpan.innerText = sym;
+          slot.appendChild(symbolSpan);
+
+          // 解答スロット側をクリックすると削除（キャンセル）
+          slot.className += " cursor-pointer hover:bg-red-50 hover:border-red-300 transition-colors group";
+          slot.addEventListener("mousedown", () => {
+            removeOrderQuizAnswer(i);
+          });
+        }
+
+        container.appendChild(slot);
+      }
+    }
+
+    // 手持ちシャッフルカードボタンの描画
+    function renderOrderShuffledCards(cards) {
+      const container = document.getElementById("order-shuffled-cards");
+      container.innerHTML = "";
+
+      cards.forEach(metal => {
+        // すでに選択済みなら表示しない、または無効化
+        const isChosen = orderQuizAnswers.includes(metal.symbol);
+
+        const btn = document.createElement("button");
+        btn.className = `px-3.5 py-2 rounded-lg font-black text-sm shadow-sm border transition-all duration-150 ${
+          isChosen 
+          ? 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed opacity-40' 
+          : 'bg-white text-slate-800 border-slate-300 hover:border-indigo-400 hover:bg-indigo-50 hover:scale-105 active:scale-95'
+        }`;
+        btn.innerHTML = `${metal.symbol}<span class="text-[9px] block text-slate-400 font-normal mt-0.5">${metal.name}</span>`;
+        
+        if (!isChosen) {
+          btn.addEventListener("mousedown", () => {
+            addOrderQuizAnswer(metal.symbol);
+          });
+        }
+        container.appendChild(btn);
+      });
+    }
+
+    // カードを解答に追加
+    function addOrderQuizAnswer(symbol) {
+      if (orderQuizAnswers.length < METAL_SERIES.length && !orderQuizAnswers.includes(symbol)) {
+        orderQuizAnswers.push(symbol);
+        renderOrderAnswerSlots();
+        
+        // 残りカードの更新のために現在の未選択シャッフルを再構成
+        reRenderShuffledCards();
+      }
+    }
+
+    // 解答からカードを抜く
+    function removeOrderQuizAnswer(index) {
+      orderQuizAnswers.splice(index, 1);
+      renderOrderAnswerSlots();
+      reRenderShuffledCards();
+    }
+
+    // 解答一括クリア
+    function clearOrderQuizAnswers() {
+      orderQuizAnswers = [];
+      renderOrderAnswerSlots();
+      reRenderShuffledCards();
+      const fb = document.getElementById("order-feedback");
+      fb.classList.add("hidden");
+    }
+
+    // シャッフル手持ちを再描画
+    function reRenderShuffledCards() {
+      // ユーザーが選択していない元素記号だけを抽出し、シャッフル感を損なわないように元の一覧から表示制御
+      const container = document.getElementById("order-shuffled-cards");
+      const buttons = container.querySelectorAll("button");
+      
+      buttons.forEach(btn => {
+        const symbolText = btn.firstChild.textContent.trim();
+        const isChosen = orderQuizAnswers.includes(symbolText);
+        
+        if (isChosen) {
+          btn.className = "px-3.5 py-2 rounded-lg font-black text-sm bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed opacity-40 shadow-sm border";
+          // イベント解除のためクローン化
+          const newBtn = btn.cloneNode(true);
+          btn.parentNode.replaceChild(newBtn, btn);
+        } else {
+          btn.className = "px-3.5 py-2 rounded-lg font-black text-sm bg-white text-slate-800 border-slate-300 hover:border-indigo-400 hover:bg-indigo-50 hover:scale-105 active:scale-95 shadow-sm border";
+          // 再度クリックイベントを登録可能にするため差し替える
+          const newBtn = btn.cloneNode(true);
+          newBtn.addEventListener("mousedown", () => {
+            addOrderQuizAnswer(symbolText);
+          });
+          btn.parentNode.replaceChild(newBtn, btn);
+        }
+      });
+    }
+
+    // 並び替え判定
+    function judgeOrderQuiz() {
+      const fb = document.getElementById("order-feedback");
+      fb.classList.remove("hidden");
+
+      if (orderQuizAnswers.length < METAL_SERIES.length) {
+        fb.className = "p-4 rounded-xl text-center font-bold bg-amber-50 border border-amber-200 text-amber-800";
+        fb.innerText = `⚠️ まだすべての元素（17個）が並んでいません！現在 ${orderQuizAnswers.length}個 です。`;
+        return;
+      }
+
+      // 答え合わせ
+      let mistakeCount = 0;
+      let wrongDetails = [];
+
+      for (let i = 0; i < METAL_SERIES.length; i++) {
+        if (orderQuizAnswers[i] !== METAL_SERIES[i].symbol) {
+          mistakeCount++;
+          wrongDetails.push(`第${i+1}位 (誤: ${orderQuizAnswers[i]} ➔ 正: ${METAL_SERIES[i].symbol})`);
+        }
+      }
+
+      if (mistakeCount === 0) {
+        fb.className = "p-4 rounded-xl text-center font-bold bg-emerald-50 border border-emerald-200 text-emerald-800";
+        fb.innerHTML = `🎉 パーフェクト！正解です！<br>
+          <span class="text-sm font-semibold">Li から Au まで順番を完璧に覚えられています！</span>`;
+      } else {
+        fb.className = "p-4 rounded-xl text-left font-bold bg-rose-50 border border-rose-200 text-rose-800 max-w-xl mx-auto space-y-2";
+        fb.innerHTML = `
+          <div class="text-center text-lg">❌ 不正解です（${mistakeCount}箇所の誤り）</div>
+          <div class="text-xs font-semibold text-rose-950 divide-y divide-rose-200/50">
+            ${wrongDetails.map(item => `<div class="py-1">${item}</div>`).join("")}
+          </div>
+          <p class="text-[11px] text-slate-500 text-center font-normal mt-2">※語呂合わせ「リカの姉ちゃんまああてにすんな…」を頼りに順序を見直してみましょう！</p>
+        `;
+      }
+    }
+
+
+    // --- 例題クイズ2 (両隣を答えよ) ---
+    function generateQuiz1() {
+      const randomIndex = Math.floor(Math.random() * (METAL_SERIES.length - 2)) + 1;
+      currentQ1Target = {
+        index: randomIndex,
+        metal: METAL_SERIES[randomIndex],
+        left: METAL_SERIES[randomIndex - 1], 
+        right: METAL_SERIES[randomIndex + 1]  
+      };
+
+      document.getElementById("q1-target-symbol").innerText = currentQ1Target.metal.symbol;
+      
+      document.getElementById("q1-ans-left").value = "";
+      document.getElementById("q1-ans-right").value = "";
+      const fb = document.getElementById("quiz1-feedback");
+      fb.classList.add("hidden");
+      fb.innerText = "";
+    }
+
+    function judgeQuiz1() {
+      if (!currentQ1Target) return;
+
+      const userLeft = document.getElementById("q1-ans-left").value;
+      const userRight = document.getElementById("q1-ans-right").value;
+      const fb = document.getElementById("quiz1-feedback");
+
+      if (!userLeft || !userRight) {
+        fb.className = "p-4 rounded-xl text-center font-bold bg-amber-50 border border-amber-200 text-amber-800";
+        fb.innerText = "⚠️ 左右両方の金属を選択してください！";
+        fb.classList.remove("hidden");
+        return;
+      }
+
+      fb.classList.remove("hidden");
+
+      const isLeftCorrect = userLeft === currentQ1Target.left.symbol;
+      const isRightCorrect = userRight === currentQ1Target.right.symbol;
+
+      if (isLeftCorrect && isRightCorrect) {
+        fb.className = "p-4 rounded-xl text-center font-bold bg-emerald-50 border border-emerald-200 text-emerald-800";
+        fb.innerHTML = `🎉 正解です！<br>
+          <span class="text-sm font-semibold">${currentQ1Target.metal.symbol} の左隣（イオン化大）は <b>${currentQ1Target.left.symbol}</b>、右隣（イオン化小）は <b>${currentQ1Target.right.symbol}</b> です。</span>`;
+      } else {
+        fb.className = "p-4 rounded-xl text-center font-bold bg-rose-50 border border-rose-200 text-rose-800";
+        let errText = "❌ 不正解です。<br>";
+        if (!isLeftCorrect) errText += `左隣「${userLeft}」は誤りです。正解は <b>${currentQ1Target.left.symbol}</b> です。<br>`;
+        if (!isRightCorrect) errText += `右隣「${userRight}」は誤りです。正解は <b>${currentQ1Target.right.symbol}</b> です。`;
+        fb.innerHTML = errText;
+      }
+    }
+
+    // --- 例題クイズ3 (性質記述から元素特定) ---
+    function generateQuiz2() {
+      const randomQ = METAL_QUIZ_DATA[Math.floor(Math.random() * METAL_QUIZ_DATA.length)];
+      currentQ2Target = randomQ;
+
+      document.getElementById("q2-description-text").innerText = randomQ.text;
+      
+      document.getElementById("q2-ans-metal").value = "";
+      const fb = document.getElementById("quiz2-feedback");
+      fb.classList.add("hidden");
+      fb.innerText = "";
+    }
+
+    function judgeQuiz2() {
+      if (!currentQ2Target) return;
+
+      const userAns = document.getElementById("q2-ans-metal").value;
+      const fb = document.getElementById("quiz2-feedback");
+
+      if (!userAns) {
+        fb.className = "p-4 rounded-xl text-center font-bold bg-amber-50 border border-amber-200 text-amber-800";
+        fb.innerText = "⚠️ 金属を選択してください！";
+        fb.classList.remove("hidden");
+        return;
+      }
+
+      fb.classList.remove("hidden");
+
+      if (userAns === currentQ2Target.correctSymbol) {
+        fb.className = "p-4 rounded-xl text-center font-bold bg-emerald-50 border border-emerald-200 text-emerald-800";
+        fb.innerHTML = `🎉 正解です！ 正解は <b>${currentQ2Target.correctSymbol}</b> です。<br>
+          <p class="text-xs font-normal mt-2 text-emerald-950">${currentQ2Target.explanation}</p>`;
+      } else {
+        fb.className = "p-4 rounded-xl text-center font-bold bg-rose-50 border border-rose-200 text-rose-800";
+        fb.innerHTML = `❌ 不正解です。あなたが選んだ「${userAns}」ではありません。<br>
+          <span class="text-sm font-semibold">正しい正解は <b>${currentQ2Target.correctSymbol}</b> です。</span>
+          <p class="text-xs font-normal mt-2 text-rose-950">${currentQ2Target.explanation}</p>`;
+      }
+    }
+
+    // イベントリスナー
+    function setupEventListeners() {
+      document.getElementById("btn-judge").addEventListener("click", judgeAnswers);
+
+      // リセット
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        if (confirm("入力・選択情報をリセットしますか？")) {
+          if (currentMode === "practice") {
+            initSelections();
+            SLIDER_QUESTIONS.forEach(q => {
+              updateKnobPosition(q.id, 0, true);
+              clearFeedback(q.id);
+            });
+            hideResultSummary();
+          } else if (currentMode === "order") {
+            startOrderQuiz();
+          } else if (currentMode === "quiz1") {
+            generateQuiz1();
+          } else if (currentMode === "quiz2") {
+            generateQuiz2();
+          }
+        }
+      });
+
+      // 正解を一括入力 (自由練習のみで動作)
+      document.getElementById("btn-fill-correct").addEventListener("click", () => {
+        if (currentMode !== "practice") {
+          alert("この操作は「自由練習モード」のみ有効です。");
+          return;
+        }
+        SLIDER_QUESTIONS.forEach(q => {
+          userSelections[q.id] = q.correctIndex;
+          updateKnobPosition(q.id, q.correctIndex, true);
+          clearFeedback(q.id);
+        });
+        hideResultSummary();
+      });
+
+      // 各判定ボタン
+      document.getElementById("btn-order-judge").addEventListener("click", judgeOrderQuiz);
+      document.getElementById("btn-quiz1-judge").addEventListener("click", judgeQuiz1);
+      document.getElementById("btn-quiz2-judge").addEventListener("click", judgeQuiz2);
+
+      // モード切り替えタブ
+      document.getElementById("btn-practice-mode").addEventListener("click", () => switchMode("practice"));
+      document.getElementById("btn-order-mode").addEventListener("click", () => switchMode("order"));
+      document.getElementById("btn-quiz1-mode").addEventListener("click", () => switchMode("quiz1"));
+      document.getElementById("btn-quiz2-mode").addEventListener("click", () => switchMode("quiz2"));
+    }
+
+    // モード切り替え
+    function switchMode(mode) {
+      currentMode = mode;
+      
+      const btnPractice = document.getElementById("btn-practice-mode");
+      const btnOrder = document.getElementById("btn-order-mode");
+      const btnQuiz1 = document.getElementById("btn-quiz1-mode");
+      const btnQuiz2 = document.getElementById("btn-quiz2-mode");
+
+      const banner = document.getElementById("mode-banner");
+      const icon = document.getElementById("mode-icon");
+      const title = document.getElementById("mode-title");
+      const desc = document.getElementById("mode-desc");
+
+      const orderSec = document.getElementById("order-quiz-section");
+      const quiz1Sec = document.getElementById("quiz1-section");
+      const quiz2Sec = document.getElementById("quiz2-section");
+      const sliderSec = document.getElementById("slider-worksheet-section");
+
+      // ボタンスタイル
+      const unselectedBtnClass = "px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow transition duration-150 flex items-center gap-1 border border-indigo-400/30";
+      const selectedBtnClass = "px-3 py-1.5 rounded-lg bg-white text-indigo-900 font-bold text-xs sm:text-sm shadow transition flex items-center gap-1";
+      
+      btnPractice.className = unselectedBtnClass;
+      btnOrder.className = unselectedBtnClass;
+      btnQuiz1.className = unselectedBtnClass;
+      btnQuiz2.className = unselectedBtnClass;
+
+      // 各セクションの初期非表示化
+      orderSec.classList.add("hidden");
+      quiz1Sec.classList.add("hidden");
+      quiz2Sec.classList.add("hidden");
+      sliderSec.classList.add("hidden");
+
+      if (mode === "practice") {
+        btnPractice.className = selectedBtnClass;
+        sliderSec.classList.remove("hidden");
+
+        banner.className = "p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm";
+        icon.innerText = "🧪";
+        title.innerText = "自由練習（スライダー）";
+        title.className = "font-bold text-indigo-950 text-sm sm:text-base";
+        desc.innerText = "各行の反応条件に合わせて、スライダーのつまみを左右に動かしたり、対応する金属の目盛りをクリックして設定してください！";
+        desc.className = "text-xs sm:text-sm text-indigo-800";
+        
+        document.getElementById("btn-fill-correct").classList.remove("opacity-50", "cursor-not-allowed");
+        document.getElementById("slider-hint-text").innerText = "各スライダーのつまみを、正しい解説を持つ金属（目盛り）の位置へ移動させてください。";
+
+        initSelections();
+        SLIDER_QUESTIONS.forEach(q => {
+          updateKnobPosition(q.id, 0, false);
+          clearFeedback(q.id);
+        });
+        hideResultSummary();
+
+      } else if (mode === "order") {
+        btnOrder.className = selectedBtnClass;
+        orderSec.classList.remove("hidden");
+
+        banner.className = "p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm";
+        icon.innerText = "🔀";
+        title.innerText = "イオン化列順序クイズ";
+        title.className = "font-bold text-indigo-950 text-sm sm:text-base";
+        desc.innerText = "17個の金属元素がバラバラに表示されます。左端（イオン化傾向大）から右端（小）へ正しい順番で並べてみましょう！";
+        desc.className = "text-xs sm:text-sm text-indigo-800";
+
+        document.getElementById("btn-fill-correct").classList.add("opacity-50", "cursor-not-allowed");
+
+        startOrderQuiz();
+        hideResultSummary();
+
+      } else if (mode === "quiz1") {
+        btnQuiz1.className = selectedBtnClass;
+        quiz1Sec.classList.remove("hidden");
+        sliderSec.classList.remove("hidden"); // ヒント用
+
+        banner.className = "p-4 rounded-xl bg-violet-50 border border-violet-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm";
+        icon.innerText = "👈👉";
+        title.innerText = "両隣クイズ";
+        title.className = "font-bold text-violet-950 text-sm sm:text-base";
+        desc.innerText = "提示される中央の金属を基準に、イオン化傾向がそのすぐ左隣（大きい）と右隣（小さい）の金属をドロップダウンから選択します。";
+        desc.className = "text-xs sm:text-sm text-violet-800";
+
+        document.getElementById("btn-fill-correct").classList.add("opacity-50", "cursor-not-allowed");
+        document.getElementById("slider-hint-text").innerText = "【ヒント表示モード】このスライダーは回答の参考リファレンスとして活用してください。";
+
+        generateQuiz1();
+        hideResultSummary();
+
+      } else if (mode === "quiz2") {
+        btnQuiz2.className = selectedBtnClass;
+        quiz2Sec.classList.remove("hidden");
+        sliderSec.classList.remove("hidden"); // ヒント用
+
+        banner.className = "p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm";
+        icon.innerText = "📝";
+        title.innerText = "反応記述クイズ";
+        title.className = "font-bold text-emerald-950 text-sm sm:text-base";
+        desc.innerText = "問題文に示される具体的な化学反応の性質を読み、どの金属元素記号に該当するかを特定して当ててください。";
+        desc.className = "text-xs sm:text-sm text-emerald-800";
+
+        document.getElementById("btn-fill-correct").classList.add("opacity-50", "cursor-not-allowed");
+        document.getElementById("slider-hint-text").innerText = "【ヒント表示モード】このスライダーは回答の参考リファレンスとして活用してください。";
+
+        generateQuiz2();
+        hideResultSummary();
+      }
+    }
+  </script>
+
+</body>
+</html>
