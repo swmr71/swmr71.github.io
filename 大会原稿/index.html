@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>放送部 大会原稿インラインメーカー</title>
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 印刷時のスタイル調整 */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+                padding: 0 !important;
+            }
+            /* 不要なUIを非表示にする */
+            .no-print {
+                display: none !important;
+            }
+            .print-container {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            /* 原稿内の入力フォームをテキストとして印刷に馴染ませる */
+            .inline-field {
+                border: none !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                color: black !important;
+                font-weight: bold !important;
+                appearance: none !important;
+                -webkit-appearance: none !important;
+                -moz-appearance: none !important;
+                text-align: center !important;
+                display: inline-block !important;
+                width: auto !important;
+            }
+            /* セレクトボックスの矢印などを消す */
+            select.inline-field {
+                background-image: none !important;
+            }
+            /* 改ページ制御 */
+            .script-section {
+                page-break-before: always;
+            }
+            .script-section:first-of-type {
+                page-break-before: avoid;
+            }
+        }
+
+        /* 画面上での入力フィールドのスタイル */
+        .inline-field {
+            font-family: inherit;
+            font-weight: bold;
+            color: #1e3a8a;
+            background-color: #f0fdf4;
+            border-bottom: 2px dashed #16a34a;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            padding: 2px 6px;
+            margin: 0 4px;
+            border-radius: 4px;
+            transition: all 0.2s;
+            text-align: center;
+            display: inline;
+            box-sizing: content-box;
+        }
+        .inline-field:focus {
+            outline: none;
+            background-color: #dcfce7;
+            border-bottom: 2px solid #15803d;
+            box-shadow: 0 2px 4px rgba(22, 163, 74, 0.15);
+        }
+
+        /* ト書き（指示）のスタイル */
+        .togaki-line {
+            color: #4b5563;
+            font-size: 0.95rem;
+            font-style: italic;
+            margin-left: 1.5rem;
+            margin-top: 0.75rem;
+            margin-bottom: 0.75rem;
+            border-left: 3px solid #9ca3af;
+            padding-left: 0.75rem;
+        }
+
+        /* 台詞（セリフ）のスタイル */
+        .serif-line {
+            font-size: 1.25rem;
+            line-height: 2;
+            font-weight: 700;
+            color: #111827;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+            letter-spacing: 0.05em;
+            padding-left: 0.5rem;
+        }
+
+        /* 特殊マーカー付き台詞 */
+        .serif-line:has(.inline-field) {
+            border-left: 4px solid #3b82f6;
+            padding-left: 0.75rem;
+            background-color: #f8fafc;
+            border-radius: 0 6px 6px 0;
+            padding-top: 0.25rem;
+            padding-bottom: 0.25rem;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <!-- 操作メニュー（印刷時は消える） -->
+        <div class="no-print bg-white rounded-xl shadow-md p-6 mb-8 border border-slate-200">
+            <h1 class="text-2xl font-bold text-slate-900 mb-2 flex items-center gap-2">
+                🎤 放送部 大会原稿インラインメーカー
+            </h1>
+            <p class="text-sm text-slate-600 mb-6">
+                原稿内の緑色の部分を直接クリックして書き換えることができます。入力後、一番下の「印刷する」ボタンを押すと、入力した内容のまま原稿用紙として綺麗に印刷（PDF保存）できます。
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-4 items-end">
+                <div class="flex-1">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">テンプレートファイルを選択</label>
+                    <select id="templateSelect" onchange="loadTemplate(this.value)" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-green-500 focus:border-green-500 p-2.5">
+                        <option value="">-- テンプレートを選択してください --</option>
+                        <option value="templates/marathon.md">持久走記録会・スポーツ大会 (templates/marathon.md)</option>
+                    </select>
+                </div>
+                <div>
+                    <button onclick="window.print()" class="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-6 rounded-lg shadow transition duration-200 flex items-center justify-center gap-2">
+                        🖨️ この原稿を印刷する (PDF保存)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 原稿表示エリア -->
+        <div class="print-container bg-white rounded-2xl shadow-lg p-8 md:p-12 border border-slate-200 min-h-[600px] relative">
+            
+            <!-- 未選択時の案内 -->
+            <div id="welcomeMessage" class="absolute inset-0 flex flex-col items-center justify-center p-8 text-center bg-white rounded-2xl z-10">
+                <div class="text-5xl mb-4">📄</div>
+                <h2 class="text-xl font-bold text-slate-700 mb-2">台本テンプレートを選択してください</h2>
+                <p class="text-slate-500 max-w-md">
+                    上のドロップダウンメニューからテンプレートファイルを選ぶと、ここに穴埋め形式の原稿フォームが表示されます。
+                </p>
+            </div>
+
+            <!-- パースされた台本がここに流し込まれる -->
+            <div id="scriptContent" class="hidden"></div>
+
+        </div>
+
+        <!-- フッター（印刷時は消える） -->
+        <div class="no-print mt-8 text-center text-xs text-slate-500 pb-12">
+            放送部 大会原稿メーカー • フォーム印刷対応版
+        </div>
+    </div>
+
+    <script>
+        // テンプレートデータのキャッシュ用
+        let activeTemplateText = "";
+
+        // 外部テンプレートファイルを読み込む
+        async function loadTemplate(filePath) {
+            if (!filePath) {
+                document.getElementById("welcomeMessage").classList.remove("hidden");
+                document.getElementById("scriptContent").classList.add("hidden");
+                return;
+            }
+
+            try {
+                const response = await fetch(filePath);
+                if (!response.ok) {
+                    throw new Error(`ファイルの取得に失敗しました (${response.status})`);
+                }
+                const text = await response.text();
+                activeTemplateText = text;
+                
+                // パースして原稿をレンダリング
+                renderTemplate(text);
+
+                // UIの表示切り替え
+                document.getElementById("welcomeMessage").classList.add("hidden");
+                document.getElementById("scriptContent").classList.remove("hidden");
+            } catch (error) {
+                alert(`エラーが発生しました: ${error.message}\n\n【注意】ローカル環境で動かす場合は、VS Codeの「Live Server」などの簡易Webサーバーを介して実行するか、サーバー上に配置してアクセスしてください。`);
+                console.error(error);
+            }
+        }
+
+        // テンプレート（Markdown）を解析して、インラインフォーム入りのHTMLを組み立てる
+        function renderTemplate(text) {
+            // フロントマター（---で挟まれた部分）がある場合は、本文部分だけを抽出する
+            let bodyText = text;
+            const matches = text.match(/^---([\s\S]*?)---([\s\S]*)$/);
+            if (matches) {
+                bodyText = matches[2].trim();
+            }
+
+            const lines = bodyText.split("\n");
+            let htmlOutput = "";
+
+            lines.forEach((line) => {
+                let trimmed = line.trim();
+                if (!trimmed) return; // 空行はスキップ
+
+                // 大見出し（原稿タイトルなど）
+                if (trimmed.startsWith("# ")) {
+                    const titleText = trimmed.replace("# ", "");
+                    htmlOutput += `<h1 class="text-3xl font-black text-center text-slate-950 mb-8 pb-4 border-b-4 border-double border-slate-950">${titleText}</h1>`;
+                } 
+                // 中見出し（開会式・閉会式など）
+                else if (trimmed.startsWith("## ")) {
+                    const sectionText = trimmed.replace("## ", "");
+                    htmlOutput += `<h2 class="script-section text-xl font-bold text-slate-900 border-l-4 border-slate-900 pl-3 mt-10 mb-4">${sectionText}</h2>`;
+                } 
+                // ト書き（斜体・グレー枠の指示）
+                else if (trimmed.startsWith("> ")) {
+                    const togakiText = trimmed.replace("> ", "");
+                    const parsedTogaki = replacePlaceholderToForm(togakiText);
+                    htmlOutput += `<div class="togaki-line">※ ${parsedTogaki}</div>`;
+                } 
+                // 普通の行、もしくはセリフ
+                else {
+                    // 行頭のリストマーカー `- ` や `* ` を除去する
+                    let cleanLine = trimmed.replace(/^[-*]\s*/, "");
+                    // Markdownの太字 `**` も除去
+                    cleanLine = cleanLine.replace(/\*\*/g, "");
+
+                    // 括弧「」で囲まれている場合、または中にプレースホルダーがある場合はセリフとして扱う
+                    const isSerif = cleanLine.includes("「") || cleanLine.includes("」") || cleanLine.includes("{{");
+                    const parsedSerif = replacePlaceholderToForm(cleanLine);
+
+                    if (isSerif) {
+                        htmlOutput += `<div class="serif-line">${parsedSerif}</div>`;
+                    } else {
+                        htmlOutput += `<p class="text-slate-800 my-3">${parsedSerif}</p>`;
+                    }
+                }
+            });
+
+            const contentArea = document.getElementById("scriptContent");
+            contentArea.innerHTML = htmlOutput;
+
+            // 動的に追加したすべてのインライン要素に幅自動調整を設定する
+            initializeInlineFields();
+        }
+
+        // 変数埋め込みタグ {{ラベル|タイプ|選択肢や初期値}} をフォーム要素に置換する
+        // 例1: {{学校名|input|洛南高等学校附属中学校}} -> <input type="text" value="洛南高等学校附属中学校">
+        // 例2: {{学年|select|1,2,3,4,5,6}} -> <select><option>1</option>...</select>
+        function replacePlaceholderToForm(text) {
+            const regex = /\{\{([^}]+)\}\}/g;
+            
+            return text.replace(regex, function(match, formula) {
+                const parts = formula.split("|");
+                const label = parts[0];                // ラベル名
+                const type = parts[1] || 'input';      // input または select
+                const defaultValue = parts[2] || '';   // 初期値 or 選択肢
+
+                if (type === 'select') {
+                    const options = defaultValue.split(",");
+                    let selectHtml = `<select class="inline-field no-print-arrow" data-label="${label}" style="width: auto;" onchange="syncSameFields(this)">`;
+                    options.forEach(opt => {
+                        selectHtml += `<option value="${opt}">${opt}</option>`;
+                    });
+                    selectHtml += `</select>`;
+                    return selectHtml;
+                } else {
+                    // input の場合
+                    // 印刷時にプレースホルダーが消えてもサイズが保てるように size 属性や style を連動させる
+                    return `<input type="text" class="inline-field" data-label="${label}" placeholder="${label}" value="${defaultValue}" oninput="syncSameFields(this); adjustInputWidth(this);">`;
+                }
+            });
+        }
+
+        // 入力したテキストの長さに応じて、インプットボックスの横幅を自動的に調整する
+        function adjustInputWidth(inputElement) {
+            // 文字列の長さ（全角・半角を考慮）を計算して適切な幅を与える
+            const value = inputElement.value || inputElement.placeholder || "";
+            let len = 0;
+            for (let i = 0; i < value.length; i++) {
+                // 全角は2、半角は1として文字幅をざっくり計算
+                if (value.charCodeAt(i) > 255) {
+                    len += 1.8; 
+                } else {
+                    len += 1;
+                }
+            }
+            // 最低でも4文字分程度の幅を確保する
+            const finalWidth = Math.max(len * 10, 50);
+            inputElement.style.width = finalWidth + 'px';
+        }
+
+        // 同じ「ラベル（学校名、学年など）」を持つ入力フォームが原稿内に複数ある場合、
+        // 1箇所書き換えたら他の箇所もすべて同期して自動で書き換わる超親切機能
+        function syncSameFields(element) {
+            const label = element.getAttribute("data-label");
+            if (!label) return;
+
+            const value = element.value;
+            const allFields = document.querySelectorAll(`.inline-field[data-label="${label}"]`);
+            
+            allFields.forEach(field => {
+                if (field !== element) {
+                    field.value = value;
+                    if (field.tagName.toLowerCase() === 'input') {
+                        adjustInputWidth(field);
+                    }
+                }
+            });
+        }
+
+        // ページ読み込み時の初期幅調整などをセットアップ
+        function initializeInlineFields() {
+            const inputs = document.querySelectorAll('input.inline-field');
+            inputs.forEach(input => {
+                adjustInputWidth(input);
+            });
+
+            // セレクトボックスのサイズ調整（選択されている値の長さに合わせる）
+            const selects = document.querySelectorAll('select.inline-field');
+            selects.forEach(select => {
+                adjustSelectWidth(select);
+                select.addEventListener('change', function() {
+                    adjustSelectWidth(this);
+                });
+            });
+        }
+
+        // セレクトボックス用の幅自動調整
+        function adjustSelectWidth(selectElement) {
+            const tempSpan = document.createElement('span');
+            tempSpan.style.visibility = 'hidden';
+            tempSpan.style.position = 'absolute';
+            tempSpan.style.fontSize = window.getComputedStyle(selectElement).fontSize;
+            tempSpan.style.fontWeight = window.getComputedStyle(selectElement).fontWeight;
+            tempSpan.style.fontFamily = window.getComputedStyle(selectElement).fontFamily;
+            tempSpan.innerText = selectElement.options[selectElement.selectedIndex].text;
+            document.body.appendChild(tempSpan);
+            
+            // 少し余白をプラスする
+            selectElement.style.width = (tempSpan.getBoundingClientRect().width + 24) + 'px';
+            document.body.removeChild(tempSpan);
+        }
+    </script>
+</body>
+</html>
