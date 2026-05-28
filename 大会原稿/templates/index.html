@@ -52,7 +52,7 @@
     </div>
 
     <script>
-        // デフォルトの置換ルール定義
+        // デフォルトの置換ルール定義（綺麗に置換されるように調整）
         const defaultRules = [
             { search: "洛南高等学校附属中学校", label: "学校名", type: "input", def: "洛南高等学校附属中学校" },
             { search: "X年生", label: "対象学年", type: "select", def: "1,2,3,4,5,6" },
@@ -64,41 +64,7 @@
             { search: "XXバスケットボール大会", label: "大会名", type: "input", def: "校内長距離記録会" }
         ];
 
-        // ページ読み込み時にルール設定UIを生成
-        window.onload = function() {
-            const container = document.getElementById("ruleContainer");
-            defaultRules.forEach((rule, idx) => {
-                const div = document.createElement("div");
-                div.className = "p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs";
-                div.innerHTML = `
-                    <div class="font-semibold text-slate-700 mb-1">検出文字: <span class="bg-blue-100 text-blue-800 px-1 rounded font-mono">${rule.search}</span></div>
-                    <div class="grid grid-cols-2 gap-2 mt-1.5">
-                        <div>
-                            <label class="block text-[10px] text-slate-500">ラベル名</label>
-                            <input type="text" id="label_${idx}" value="${rule.label}" class="w-full border border-slate-300 rounded p-1">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] text-slate-500">タイプ</label>
-                            <select id="type_${idx}" class="w-full border border-slate-300 rounded p-1" onchange="toggleDefInput(${idx})">
-                                <option value="input" ${rule.type === 'input' ? 'selected' : ''}>入力框(input)</option>
-                                <option value="select" ${rule.type === 'select' ? 'selected' : ''}>選択肢(select)</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mt-1">
-                        <label class="block text-[10px] text-slate-500">初期値 / 選択肢 (カンマ区切り)</label>
-                        <input type="text" id="def_${idx}" value="${rule.def}" class="w-full border border-slate-300 rounded p-1 font-mono">
-                    </div>
-                `;
-                container.appendChild(div);
-            });
-        };
-
-        function toggleDefInput(idx) {
-            // 必要に応じて初期値フィールドの挙動を変える場合はここに処理を追加
-        }
-
-        // テキスト変換メインロジック
+        // テキスト変換メインロジック（判定を強化）
         function convertText() {
             const input = document.getElementById("inputText").value;
             if (!input.trim()) {
@@ -119,7 +85,7 @@
                     return;
                 }
 
-                // 1行目はタイトルとして扱う（例：持久走記録会/放送部）
+                // 1行目はタイトル
                 if (isFirstLine) {
                     markdownLines.push(`---`);
                     markdownLines.push(`title: ${trimmed}`);
@@ -132,20 +98,34 @@
 
                 // プレースホルダーの置換処理を先に通す
                 let processedLine = applyRulesToText(line);
+                let processedTrimmed = processedLine.trim();
 
                 // 行のパース（見出し、ト書き、台詞の判別）
-                // 1. カギカッコが含まれる、または変数タグが含まれていてインデントされている場合は台詞
-                if (processedLine.includes("「") || processedLine.includes("」") || (line.startsWith("\t") || line.startsWith("    "))) {
-                    // セリフ行としてそのまま出力（インデントは落とす）
-                    markdownLines.push(processedLine.trim());
+                
+                // 1. カギカッコが含まれる、または明らかな台詞フォーマット
+                if (processedTrimmed.includes("「") || processedTrimmed.includes("」") || line.startsWith("\t") || line.startsWith("    ")) {
+                    markdownLines.push(processedTrimmed);
                 }
-                // 2. 「開会式」「閉会式」などの見出し判定（短い行でカッコなしなど）
-                else if (trimmed.length < 15 && !trimmed.includes("「") && !trimmed.includes("」") && !trimmed.endsWith("たら") && !trimmed.endsWith("て。") && !trimmed.endsWith("待機。")) {
-                    markdownLines.push(`## ${trimmed}`);
+                // 2. ト書き（「〜たら」「〜待機」「〜終わったら」句点付きなど、行動や指示を表すもの）
+                else if (
+                    processedTrimmed.endsWith("たら") || 
+                    processedTrimmed.endsWith("たら。") || 
+                    processedTrimmed.endsWith("て。") || 
+                    processedTrimmed.endsWith("待機。") || 
+                    processedTrimmed.endsWith("行います。") ||
+                    processedTrimmed.startsWith("/")
+                ) {
+                    // スラッシュから始まるコメント的な行もト書きにする
+                    let cleanTogaki = processedTrimmed.replace(/^\//, "");
+                    markdownLines.push(`> ${cleanTogaki}`);
                 }
-                // 3. それ以外（ト書きや状況説明：〜たら、〜待機、または行頭インデントなし）
+                // 3. 短い行は「見出し（式典の区切り）」として扱う
+                else if (processedTrimmed.length < 15) {
+                    markdownLines.push(`## ${processedTrimmed}`);
+                }
+                // 4. その他は通常のト書き
                 else {
-                    markdownLines.push(`> ${processedLine.trim()}`);
+                    markdownLines.push(`> ${processedTrimmed}`);
                 }
             });
 
@@ -157,7 +137,7 @@
             outputText.scrollIntoView({ behavior: 'smooth' });
         }
 
-        // 定義されたルールに沿ってテキストを {{ラベル|タイプ|値}} に置換する
+        // 定義されたルールに沿ってテキストを置換
         function applyRulesToText(text) {
             let result = text;
             
@@ -166,7 +146,7 @@
                 const type = document.getElementById(`type_${idx}`).value;
                 const def = document.getElementById(`def_${idx}`).value;
                 
-                // エスケープ処理をしてから正規表現オブジェクトを作成
+                // 正規表現で安全に置換
                 const escapedSearch = rule.search.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
                 const regex = new RegExp(escapedSearch, 'g');
                 
@@ -174,14 +154,6 @@
             });
             
             return result;
-        }
-
-        // コピー機能
-        function copyToClipboard() {
-            const outputText = document.getElementById("outputText");
-            outputText.select();
-            document.execCommand("copy");
-            alert("Markdownをクリップボードにコピーしました！さっそくインラインメーカーのテンプレートとして保存してご活用ください。");
         }
     </script>
 </body>
