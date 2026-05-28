@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>放送部 大会原稿インラインメーカー</title>
-    <!-- Tailwind CSS (CDN) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* 印刷時のスタイル調整 */
@@ -38,9 +37,10 @@
                 appearance: none !important;
                 -webkit-appearance: none !important;
                 -moz-appearance: none !important;
-                text-align: center !important;
+                text-align: left !important; /* 印刷時は左詰めのほうが自然 */
                 display: inline-block !important;
                 width: auto !important;
+                letter-spacing: inherit !important;
             }
             /* セレクトボックスの矢印などを消す */
             select.inline-field {
@@ -113,12 +113,20 @@
             padding-top: 0.25rem;
             padding-bottom: 0.25rem;
         }
+
+        /* 印刷時のみ、セリフ行背景の青いバーや薄青背景を消して、本番用原稿として見やすくする */
+        @media print {
+            .serif-line:has(.inline-field) {
+                border-left: none !important;
+                background-color: transparent !important;
+                padding-left: 0.5rem !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-slate-100 min-h-screen text-slate-800 p-4 md:p-8">
 
     <div class="max-w-4xl mx-auto">
-        <!-- 操作メニュー（印刷時は消える） -->
         <div class="no-print bg-white rounded-xl shadow-md p-6 mb-8 border border-slate-200">
             <h1 class="text-2xl font-bold text-slate-900 mb-2 flex items-center gap-2">
                 🎤 放送部 大会原稿インラインメーカー
@@ -136,17 +144,15 @@
                     </select>
                 </div>
                 <div>
-                    <button onclick="window.print()" class="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-6 rounded-lg shadow transition duration-200 flex items-center justify-center gap-2">
+                    <button onclick="prepareAndPrint()" class="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-6 rounded-lg shadow transition duration-200 flex items-center justify-center gap-2">
                         🖨️ この原稿を印刷する (PDF保存)
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- 原稿表示エリア -->
         <div class="print-container bg-white rounded-2xl shadow-lg p-8 md:p-12 border border-slate-200 min-h-[600px] relative">
             
-            <!-- 未選択時の案内 -->
             <div id="welcomeMessage" class="absolute inset-0 flex flex-col items-center justify-center p-8 text-center bg-white rounded-2xl z-10">
                 <div class="text-5xl mb-4">📄</div>
                 <h2 class="text-xl font-bold text-slate-700 mb-2">台本テンプレートを選択してください</h2>
@@ -155,12 +161,10 @@
                 </p>
             </div>
 
-            <!-- パースされた台本がここに流し込まれる -->
             <div id="scriptContent" class="hidden"></div>
 
         </div>
 
-        <!-- フッター（印刷時は消える） -->
         <div class="no-print mt-8 text-center text-xs text-slate-500 pb-12">
             放送部 大会原稿メーカー • フォーム印刷対応版
         </div>
@@ -200,19 +204,24 @@
 
         // テンプレート（Markdown）を解析して、インラインフォーム入りのHTMLを組み立てる
         function renderTemplate(text) {
-            // フロントマター（---で挟まれた部分）がある場合は、本文部分だけを抽出する
             let bodyText = text;
             const matches = text.match(/^---([\s\S]*?)---([\s\S]*)$/);
             if (matches) {
                 bodyText = matches[2].trim();
             }
 
-            const lines = bodyText.split("\n");
+            // 改行コードの揺れを吸収して分割
+            const lines = bodyText.split(/\r?\n/);
             let htmlOutput = "";
 
             lines.forEach((line) => {
                 let trimmed = line.trim();
-                if (!trimmed) return; // 空行はスキップ
+                
+                // 空行の場合は原稿の「間」として適切な空隙（マージン）を維持するpタグを入れる
+                if (!trimmed) {
+                    htmlOutput += `<p class="h-4 no-print"></p>`;
+                    return;
+                }
 
                 // 大見出し（原稿タイトルなど）
                 if (trimmed.startsWith("# ")) {
@@ -232,12 +241,9 @@
                 } 
                 // 普通の行、もしくはセリフ
                 else {
-                    // 行頭のリストマーカー `- ` や `* ` を除去する
                     let cleanLine = trimmed.replace(/^[-*]\s*/, "");
-                    // Markdownの太字 `**` も除去
                     cleanLine = cleanLine.replace(/\*\*/g, "");
 
-                    // 括弧「」で囲まれている場合、または中にプレースホルダーがある場合はセリフとして扱う
                     const isSerif = cleanLine.includes("「") || cleanLine.includes("」") || cleanLine.includes("{{");
                     const parsedSerif = replacePlaceholderToForm(cleanLine);
 
@@ -252,21 +258,17 @@
             const contentArea = document.getElementById("scriptContent");
             contentArea.innerHTML = htmlOutput;
 
-            // 動的に追加したすべてのインライン要素に幅自動調整を設定する
             initializeInlineFields();
         }
 
-        // 変数埋め込みタグ {{ラベル|タイプ|選択肢や初期値}} をフォーム要素に置換する
-        // 例1: {{学校名|input|洛南高等学校附属中学校}} -> <input type="text" value="洛南高等学校附属中学校">
-        // 例2: {{学年|select|1,2,3,4,5,6}} -> <select><option>1</option>...</select>
         function replacePlaceholderToForm(text) {
             const regex = /\{\{([^}]+)\}\}/g;
             
             return text.replace(regex, function(match, formula) {
                 const parts = formula.split("|");
-                const label = parts[0];                // ラベル名
-                const type = parts[1] || 'input';      // input または select
-                const defaultValue = parts[2] || '';   // 初期値 or 選択肢
+                const label = parts[0];
+                const type = parts[1] || 'input';
+                const defaultValue = parts[2] || '';
 
                 if (type === 'select') {
                     const options = defaultValue.split(",");
@@ -277,8 +279,7 @@
                     selectHtml += `</select>`;
                     return selectHtml;
                 } else {
-                    // input の場合
-                    // 印刷時にプレースホルダーが消えてもサイズが保てるように size 属性や style を連動させる
+                    // 印刷時にvalueが乗るよう、value属性とあわせて初期状態のsetAttributeも行う
                     return `<input type="text" class="inline-field" data-label="${label}" placeholder="${label}" value="${defaultValue}" oninput="syncSameFields(this); adjustInputWidth(this);">`;
                 }
             });
@@ -286,24 +287,20 @@
 
         // 入力したテキストの長さに応じて、インプットボックスの横幅を自動的に調整する
         function adjustInputWidth(inputElement) {
-            // 文字列の長さ（全角・半角を考慮）を計算して適切な幅を与える
             const value = inputElement.value || inputElement.placeholder || "";
             let len = 0;
             for (let i = 0; i < value.length; i++) {
-                // 全角は2、半角は1として文字幅をざっくり計算
                 if (value.charCodeAt(i) > 255) {
                     len += 1.8; 
                 } else {
                     len += 1;
                 }
             }
-            // 最低でも4文字分程度の幅を確保する
-            const finalWidth = Math.max(len * 10, 50);
+            const finalWidth = Math.max(len * 11, 60); // 印刷時のはみ出しを防ぐため、少しだけ係数と最小幅をゆったりに調整
             inputElement.style.width = finalWidth + 'px';
         }
 
-        // 同じ「ラベル（学校名、学年など）」を持つ入力フォームが原稿内に複数ある場合、
-        // 1箇所書き換えたら他の箇所もすべて同期して自動で書き換わる超親切機能
+        // 同じ「ラベル」を持つ要素を自動同期する
         function syncSameFields(element) {
             const label = element.getAttribute("data-label");
             if (!label) return;
@@ -314,8 +311,12 @@
             allFields.forEach(field => {
                 if (field !== element) {
                     field.value = value;
+                    
+                    // タグの種類に応じて幅調整関数を呼び出す
                     if (field.tagName.toLowerCase() === 'input') {
                         adjustInputWidth(field);
+                    } else if (field.tagName.toLowerCase() === 'select') {
+                        adjustSelectWidth(field);
                     }
                 }
             });
@@ -325,10 +326,11 @@
         function initializeInlineFields() {
             const inputs = document.querySelectorAll('input.inline-field');
             inputs.forEach(input => {
+                // DOM上のvalueを明示的に確定させる（印刷対策）
+                input.setAttribute('value', input.value);
                 adjustInputWidth(input);
             });
 
-            // セレクトボックスのサイズ調整（選択されている値の長さに合わせる）
             const selects = document.querySelectorAll('select.inline-field');
             selects.forEach(select => {
                 adjustSelectWidth(select);
@@ -340,6 +342,8 @@
 
         // セレクトボックス用の幅自動調整
         function adjustSelectWidth(selectElement) {
+            if (selectElement.selectedIndex < 0) return;
+            
             const tempSpan = document.createElement('span');
             tempSpan.style.visibility = 'hidden';
             tempSpan.style.position = 'absolute';
@@ -349,9 +353,32 @@
             tempSpan.innerText = selectElement.options[selectElement.selectedIndex].text;
             document.body.appendChild(tempSpan);
             
-            // 少し余白をプラスする
-            selectElement.style.width = (tempSpan.getBoundingClientRect().width + 24) + 'px';
+            // 画面上（矢印あり）と印刷時（矢印なし）のバランスを考慮した余白
+            selectElement.style.width = (tempSpan.getBoundingClientRect().width + 28) + 'px';
             document.body.removeChild(tempSpan);
+        }
+
+        // 【新設】印刷ボタンを押した際に、現在の入力値をDOMに完全同期してからプリントダイアログを開く
+        function prepareAndPrint() {
+            // すべてのinput要素の現在の値を、HTMLのvalue属性に強制同期
+            document.querySelectorAll('input.inline-field').forEach(input => {
+                input.setAttribute('value', input.value);
+            });
+
+            // すべてのselect要素の現在選ばれているoptionにselected属性を付与し、他を外す
+            document.querySelectorAll('select.inline-field').forEach(select => {
+                const selectedIndex = select.selectedIndex;
+                Array.from(select.options).forEach((option, index) => {
+                    if (index === selectedIndex) {
+                        option.setAttribute('selected', 'selected');
+                    } else {
+                        option.removeAttribute('selected');
+                    }
+                });
+            });
+
+            // 状態が確定したところで印刷を実行
+            window.print();
         }
     </script>
 </body>
