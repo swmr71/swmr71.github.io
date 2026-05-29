@@ -2,190 +2,358 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>放送部 原稿テンプレートコンバーター</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>放送部 テンプレートコンバーター（手動選択版）</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .text-area {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        /* iPad用: タッチ最適化 */
+        @media (hover: none) and (pointer: coarse) {
+            button {
+                min-height: 48px;
+                min-width: 48px;
+            }
+            input, select, textarea {
+                font-size: 16px; /* iOS自動ズーム対策 */
+            }
+        }
+        .selection-highlight {
+            background-color: #fbbf24;
+            padding: 2px 4px;
+            border-radius: 2px;
+        }
+    </style>
 </head>
-<body class="bg-slate-50 min-h-screen text-slate-800 p-4 md:p-8">
+<body class="bg-slate-50 min-h-screen text-slate-800 p-3 md:p-8">
 
-    <div class="max-w-5xl mx-auto">
+    <div class="max-w-6xl mx-auto">
+        <!-- ヘッダー -->
         <div class="bg-white rounded-xl shadow-md p-6 mb-6 border border-slate-200">
             <h1 class="text-2xl font-bold text-slate-900 mb-2 flex items-center gap-2">
-                ⚙️ 放送部 原稿テンプレートコンバーター
+                ⚙️ 放送部 テンプレートコンバーター
             </h1>
             <p class="text-sm text-slate-600">
-                普通のテキストで書かれた台本を、インラインメーカー用のMarkdownフォーマットに自動変換します。右側の設定で、変数（XやXXなど）をどのようなラベルに置き換えるか指定できます。
+                テキストを貼り付けて、テキスト内の部分を選択（タップ&ドラッグ）してから、「入力」または「選択肢」ボタンを押してください。
             </p>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 flex flex-col gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+            <!-- 左：テキスト入力エリア -->
+            <div class="lg:col-span-2 flex flex-col gap-4">
                 <div class="bg-white rounded-xl shadow p-4 border border-slate-200 flex-1 flex flex-col">
-                    <label class="block text-sm font-bold text-slate-700 mb-2">① 元のテキストを貼り付け</label>
-                    <textarea id="inputText" class="w-full flex-1 min-h-[350px] p-3 bg-slate-50 border border-slate-300 rounded-lg text-sm font-mono focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="ここに台本テキストを貼り付けてください..."></textarea>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">① テキストを貼り付け</label>
+                    <textarea id="inputText" class="text-area w-full flex-1 min-h-[400px] p-3 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="ここに台本テキストを貼り付けてください..."></textarea>
                 </div>
 
-                <button onclick="convertText()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl shadow-md transition duration-200 text-lg flex items-center justify-center gap-2">
-                    ✨ インラインメーカー用Markdownに変換する
-                </button>
-            </div>
-
-            <div class="bg-white rounded-xl shadow p-4 border border-slate-200 h-fit">
-                <label class="block text-sm font-bold text-slate-700 mb-3">⚙️ 変数自動置換ルール</label>
-                <p class="text-xs text-slate-500 mb-4">テキスト内の特定の文字を、穴埋めフォームのラベルに変換します。</p>
-                
-                <div id="ruleContainer" class="space-y-3">
+                <!-- 範囲選択時の操作パネル -->
+                <div id="selectionPanel" class="hidden bg-white rounded-xl shadow p-4 border border-amber-300 border-2">
+                    <p class="text-xs text-slate-600 mb-3">
+                        <strong id="selectedText" class="text-amber-700 font-bold break-words"></strong>
+                    </p>
+                    <div class="flex gap-2">
+                        <button onclick="startInputMode()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition text-base">
+                            📝 入力型
+                        </button>
+                        <button onclick="startSelectMode()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition text-base">
+                            📋 選択肢型
+                        </button>
                     </div>
+                </div>
             </div>
-        </div>
 
-        <div class="bg-white rounded-xl shadow p-4 border border-slate-200 mt-6 hidden" id="outputSection">
-            <div class="flex justify-between items-center mb-2">
-                <label class="block text-sm font-bold text-slate-700">② 変換結果（Markdown）</label>
-                <button onclick="copyToClipboard()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-1.5 px-4 rounded transition duration-150 flex items-center gap-1">
-                    📋 クリップボードにコピー
-                </button>
+            <!-- 右：設定パネル -->
+            <div class="lg:col-span-2 flex flex-col gap-4">
+                <!-- 入力型設定モーダル -->
+                <div id="inputModal" class="hidden bg-white rounded-xl shadow p-6 border border-slate-200 flex flex-col gap-4">
+                    <h3 class="text-lg font-bold text-slate-900">📝 入力型フィールド</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">穴抜きサイズ</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="selectInputSize('short')" id="btn-short" class="py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm">
+                                短い
+                            </button>
+                            <button onclick="selectInputSize('name')" id="btn-name" class="py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm">
+                                名前
+                            </button>
+                            <button onclick="selectInputSize('custom')" id="btn-custom" class="py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm">
+                                カスタム
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="customSizeInput" class="hidden">
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">文字数</label>
+                        <input type="number" id="customCharCount" class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="例: 10" min="1" value="5">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">ラベル名</label>
+                        <input type="text" id="inputLabel" class="w-full border border-slate-300 rounded-lg p-2 text-base" placeholder="例: 選手氏名">
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button onclick="applyInputField()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition text-base">
+                            確定
+                        </button>
+                        <button onclick="cancelModal()" class="flex-1 bg-slate-400 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg transition text-base">
+                            キャンセル
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 選択肢型設定モーダル -->
+                <div id="selectModal" class="hidden bg-white rounded-xl shadow p-6 border border-slate-200 flex flex-col gap-4">
+                    <h3 class="text-lg font-bold text-slate-900">📋 選択肢型フィールド</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">プリセット</label>
+                        <div class="space-y-2">
+                            <button onclick="selectPreset('gakunen')" id="btn-gakunen" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
+                                📚 学年（1,2,3）
+                            </button>
+                            <button onclick="selectPreset('kumi')" id="btn-kumi" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
+                                👥 クラス（1～7）
+                            </button>
+                            <button onclick="selectPreset('year')" id="btn-year" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
+                                📅 年度（令和8～6）
+                            </button>
+                            <button onclick="selectPreset('custom')" id="btn-select-custom" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
+                                ⚙️ カスタム
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="customSelectInput" class="hidden">
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">選択肢（カンマ区切り、または「1〜5」形式）</label>
+                        <input type="text" id="customOptions" class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="例: 1,2,3 または 1〜3">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">ラベル名</label>
+                        <input type="text" id="selectLabel" class="w-full border border-slate-300 rounded-lg p-2 text-base" placeholder="例: 対象学年">
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button onclick="applySelectField()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition text-base">
+                            確定
+                        </button>
+                        <button onclick="cancelModal()" class="flex-1 bg-slate-400 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg transition text-base">
+                            キャンセル
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 出力結果 -->
+                <div id="outputSection" class="hidden bg-white rounded-xl shadow p-4 border border-slate-200 flex flex-col">
+                    <div class="flex justify-between items-center mb-3">
+                        <label class="block text-sm font-bold text-slate-700">② 変換結果</label>
+                        <button onclick="copyToClipboard()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-1.5 px-3 rounded transition">
+                            📋 コピー
+                        </button>
+                    </div>
+                    <textarea id="outputText" readonly class="w-full h-[300px] p-3 bg-slate-900 text-green-400 border border-slate-700 rounded-lg text-xs font-mono outline-none"></textarea>
+                </div>
             </div>
-            <textarea id="outputText" readonly class="w-full h-[300px] p-3 bg-slate-900 text-green-400 border border-slate-700 rounded-lg text-sm font-mono outline-none" placeholder="ここに変換後のMarkdownが出力されます..."></textarea>
-            <p class="text-xs text-slate-500 mt-2">※ 変換された内容をコピーし、 <code>templates/marathon.md</code> などのファイルに保存してインラインメーカーに読み込ませてください。</p>
         </div>
     </div>
 
     <script>
-        // デフォルトの置換ルール定義
-        const defaultRules = [
-            { search: "洛南高等学校附属中学校", label: "学校名", type: "input", def: "洛南高等学校附属中学校" },
-            { search: "X年生", label: "対象学年", type: "select", def: "1,2,3" },
-            { search: "X年", label: "学年", type: "select", def: "1,2,3" },
-            { search: "X組", label: "クラス", type: "select", def: "1,2,3,4,5,6,7" },
-            { search: "XX くん/さん", label: "選手氏名", type: "input", def: "" },
-            { search: "XX先生", label: "先生の名前", type: "input", def: "" },
-            { search: "令和X年度", label: "年度", type: "input", def: "令和8年度" },
-        ];
+        let selectedText = "";
+        let selectionStart = -1;
+        let selectionEnd = -1;
+        let currentMode = null; // "input" or "select"
+        let allReplacements = []; // {start, end, label, type, size/options}
 
-        // ページ読み込み時にルール設定UIを生成
-        window.onload = function() {
-            const container = document.getElementById("ruleContainer");
-            defaultRules.forEach((rule, idx) => {
-                const div = document.createElement("div");
-                div.className = "p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs";
-                div.innerHTML = `
-                    <div class="font-semibold text-slate-700 mb-1">検出文字: <span class="bg-blue-100 text-blue-800 px-1 rounded font-mono">${rule.search}</span></div>
-                    <div class="grid grid-cols-2 gap-2 mt-1.5">
-                        <div>
-                            <label class="block text-[10px] text-slate-500">ラベル名</label>
-                            <input type="text" id="label_${idx}" value="${rule.label}" class="w-full border border-slate-300 rounded p-1">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] text-slate-500">タイプ</label>
-                            <select id="type_${idx}" class="w-full border border-slate-300 rounded p-1">
-                                <option value="input" ${rule.type === 'input' ? 'selected' : ''}>入力枠(input)</option>
-                                <option value="select" ${rule.type === 'select' ? 'selected' : ''}>選択肢(select)</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mt-1">
-                        <label class="block text-[10px] text-slate-500">初期値 / 選択肢 (カンマ区切り)</label>
-                        <input type="text" id="def_${idx}" value="${rule.def}" class="w-full border border-slate-300 rounded p-1 font-mono">
-                    </div>
-                `;
-                container.appendChild(div);
-            });
-        };
+        // テキストエリアの選択イベント
+        document.getElementById("inputText").addEventListener("mouseup", handleSelection);
+        document.getElementById("inputText").addEventListener("touchend", handleSelection);
 
-        // テキスト変換メインロジック
-        function convertText() {
-            const input = document.getElementById("inputText").value;
-            if (!input.trim()) {
-                alert("元となるテキストを入力してください。");
+        function handleSelection() {
+            const textarea = document.getElementById("inputText");
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+
+            if (start !== end) {
+                selectedText = textarea.value.substring(start, end);
+                selectionStart = start;
+                selectionEnd = end;
+                document.getElementById("selectedText").textContent = selectedText;
+                document.getElementById("selectionPanel").classList.remove("hidden");
+            } else {
+                document.getElementById("selectionPanel").classList.add("hidden");
+            }
+        }
+
+        function startInputMode() {
+            currentMode = "input";
+            document.getElementById("inputModal").classList.remove("hidden");
+            document.getElementById("selectModal").classList.add("hidden");
+            document.getElementById("selectionPanel").classList.add("hidden");
+            // デフォルトを「名前」に
+            selectInputSize("name");
+        }
+
+        function startSelectMode() {
+            currentMode = "select";
+            document.getElementById("selectModal").classList.remove("hidden");
+            document.getElementById("inputModal").classList.add("hidden");
+            document.getElementById("selectionPanel").classList.add("hidden");
+        }
+
+        function selectInputSize(size) {
+            document.getElementById("btn-short").classList.remove("border-blue-500", "bg-blue-100");
+            document.getElementById("btn-name").classList.remove("border-blue-500", "bg-blue-100");
+            document.getElementById("btn-custom").classList.remove("border-blue-500", "bg-blue-100");
+
+            if (size === "short") {
+                document.getElementById("btn-short").classList.add("border-blue-500", "bg-blue-100");
+                document.getElementById("customSizeInput").classList.add("hidden");
+            } else if (size === "name") {
+                document.getElementById("btn-name").classList.add("border-blue-500", "bg-blue-100");
+                document.getElementById("customSizeInput").classList.add("hidden");
+            } else if (size === "custom") {
+                document.getElementById("btn-custom").classList.add("border-blue-500", "bg-blue-100");
+                document.getElementById("customSizeInput").classList.remove("hidden");
+            }
+
+            window.currentInputSize = size;
+        }
+
+        function selectPreset(preset) {
+            document.getElementById("btn-gakunen").classList.remove("border-green-500", "bg-green-100");
+            document.getElementById("btn-kumi").classList.remove("border-green-500", "bg-green-100");
+            document.getElementById("btn-year").classList.remove("border-green-500", "bg-green-100");
+            document.getElementById("btn-select-custom").classList.remove("border-green-500", "bg-green-100");
+
+            if (preset === "gakunen") {
+                document.getElementById("btn-gakunen").classList.add("border-green-500", "bg-green-100");
+                document.getElementById("customSelectInput").classList.add("hidden");
+                window.currentPreset = { preset: "gakunen", options: "1,2,3" };
+            } else if (preset === "kumi") {
+                document.getElementById("btn-kumi").classList.add("border-green-500", "bg-green-100");
+                document.getElementById("customSelectInput").classList.add("hidden");
+                window.currentPreset = { preset: "kumi", options: "1,2,3,4,5,6,7" };
+            } else if (preset === "year") {
+                document.getElementById("btn-year").classList.add("border-green-500", "bg-green-100");
+                document.getElementById("customSelectInput").classList.add("hidden");
+                window.currentPreset = { preset: "year", options: "令和8年度,令和7年度,令和6年度" };
+            } else if (preset === "custom") {
+                document.getElementById("btn-select-custom").classList.add("border-green-500", "bg-green-100");
+                document.getElementById("customSelectInput").classList.remove("hidden");
+                window.currentPreset = { preset: "custom", options: null };
+            }
+        }
+
+        function applyInputField() {
+            const label = document.getElementById("inputLabel").value.trim();
+            if (!label) {
+                alert("ラベル名を入力してください");
                 return;
             }
 
-            const lines = input.split(/\r?\n/);
-            let markdownLines = [];
-            let isFirstLine = true;
+            const size = window.currentInputSize || "name";
+            let sizeInfo = size;
+            if (size === "custom") {
+                const customCount = parseInt(document.getElementById("customCharCount").value) || 5;
+                sizeInfo = `custom_${customCount}`;
+            }
 
-            lines.forEach((line) => {
-                let trimmed = line.trim();
-                
-                // 完全な空行の処理
-                if (!trimmed) {
-                    markdownLines.push("");
-                    return;
-                }
-
-                // 1行目はタイトルとして扱う
-                if (isFirstLine) {
-                    markdownLines.push(`---`);
-                    markdownLines.push(`title: ${trimmed}`);
-                    markdownLines.push(`---`);
-                    markdownLines.push("");
-                    markdownLines.push(`# ${trimmed}`);
-                    isFirstLine = false;
-                    return;
-                }
-
-                // 先に変数の置換を行う
-                let processedLine = applyRulesToText(line);
-                let processedTrimmed = processedLine.trim();
-
-                // 行のパース（見出し、ト書き、台詞の判別）
-                
-                // 1. カギカッコが含まれる、またはインデントされている場合は台詞
-                if (processedTrimmed.includes("「") || processedTrimmed.includes("」") || line.startsWith("\t") || line.startsWith("    ")) {
-                    markdownLines.push(processedTrimmed);
-                }
-                // 2. ト書き（「〜たら」「〜待機」「〜終わったら」など、行動や指示を表す文末パターン）
-                else if (
-                    processedTrimmed.endsWith("たら") || 
-                    processedTrimmed.endsWith("たら。") || 
-                    processedTrimmed.endsWith("て。") || 
-                    processedTrimmed.endsWith("待機。") || 
-                    processedTrimmed.endsWith("お戻りください。") ||
-                    processedTrimmed.endsWith("お願いします。") ||
-                    processedTrimmed.startsWith("/")
-                ) {
-                    let cleanTogaki = processedTrimmed.replace(/^\//, "");
-                    markdownLines.push(`> ${cleanTogaki}`);
-                }
-                // 3. 短い行（15文字未満）かつ、ト書きの条件に引っかからないものは「見出し」
-                else if (processedTrimmed.length < 15) {
-                    markdownLines.push(`## ${processedTrimmed}`);
-                }
-                // 4. その他は通常のト書き
-                else {
-                    markdownLines.push(`> ${processedTrimmed}`);
-                }
+            allReplacements.push({
+                start: selectionStart,
+                end: selectionEnd,
+                label: label,
+                type: "input",
+                size: sizeInfo
             });
 
-            // 結果を出力エリアに反映
-            const outputText = document.getElementById("outputText");
-            outputText.value = markdownLines.join("\n");
-            
+            updateOutput();
+            cancelModal();
+        }
+
+        function applySelectField() {
+            const label = document.getElementById("selectLabel").value.trim();
+            if (!label) {
+                alert("ラベル名を入力してください");
+                return;
+            }
+
+            const preset = window.currentPreset;
+            let options = preset.options;
+
+            if (preset.preset === "custom") {
+                const customInput = document.getElementById("customOptions").value.trim();
+                if (!customInput) {
+                    alert("選択肢を入力してください");
+                    return;
+                }
+                options = expandRange(customInput);
+            }
+
+            allReplacements.push({
+                start: selectionStart,
+                end: selectionEnd,
+                label: label,
+                type: "select",
+                options: options
+            });
+
+            updateOutput();
+            cancelModal();
+        }
+
+        // 「1〜3」を「1,2,3」に展開
+        function expandRange(input) {
+            const rangeMatch = input.match(/^(\d+)〜(\d+)$/);
+            if (rangeMatch) {
+                const start = parseInt(rangeMatch[1]);
+                const end = parseInt(rangeMatch[2]);
+                const arr = [];
+                for (let i = start; i <= end; i++) {
+                    arr.push(i.toString());
+                }
+                return arr.join(",");
+            }
+            return input; // そのまま返す
+        }
+
+        function updateOutput() {
+            const textarea = document.getElementById("inputText");
+            let text = textarea.value;
+
+            // 後ろから置換していく（インデックスがズレないように）
+            const sortedReplacements = [...allReplacements].sort((a, b) => b.start - a.start);
+
+            sortedReplacements.forEach(rep => {
+                let placeholder = `{{${rep.label}|${rep.type}`;
+                if (rep.type === "select") {
+                    placeholder += `|${rep.options}`;
+                } else if (rep.type === "input") {
+                    placeholder += `|${rep.size}`;
+                }
+                placeholder += `}}`;
+
+                text = text.substring(0, rep.start) + placeholder + text.substring(rep.end);
+            });
+
+            document.getElementById("outputText").value = text;
             document.getElementById("outputSection").classList.remove("hidden");
-            outputText.scrollIntoView({ behavior: 'smooth' });
         }
 
-        // 置換処理（閉じカッコが壊れないようにエスケープして置換）
-        function applyRulesToText(text) {
-            let result = text;
-            
-            defaultRules.forEach((rule, idx) => {
-                const label = document.getElementById(`label_${idx}`).value;
-                const type = document.getElementById(`type_${idx}`).value;
-                const def = document.getElementById(`def_${idx}`).value;
-                
-                // 特殊文字をエスケープした正規表現オブジェクトを作成
-                const escapedSearch = rule.search.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-                const regex = new RegExp(escapedSearch, 'g');
-                
-                result = result.replace(regex, `{{${label}|${type}|${def}}}`);
-            });
-            
-            return result;
+        function cancelModal() {
+            document.getElementById("inputModal").classList.add("hidden");
+            document.getElementById("selectModal").classList.add("hidden");
+            document.getElementById("selectionPanel").classList.add("hidden");
+            currentMode = null;
         }
 
-        // コピー機能
         function copyToClipboard() {
             const outputText = document.getElementById("outputText");
             outputText.select();
