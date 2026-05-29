@@ -179,7 +179,7 @@
                 const escapedSearch = rule.search.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
                 const regex = new RegExp(escapedSearch, 'g');
                 
-                result = result.replace(regex, `{{${label}|${type}|${def}}`);
+                result = result.replace(regex, `{{${label}|${type}|${def}}}`);
             });
             
             return result;
