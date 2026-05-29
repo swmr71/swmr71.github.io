@@ -3,215 +3,339 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>放送部 テンプレートコンバーター（手動選択版）</title>
+    <title>放送部 テンプレートコンバーター</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
             -webkit-user-select: text;
             user-select: text;
         }
-        .text-area {
-            -webkit-user-select: text;
-            user-select: text;
-        }
-        /* iPad用: タッチ最適化 */
         @media (hover: none) and (pointer: coarse) {
             button {
                 min-height: 48px;
                 min-width: 48px;
             }
             input, select, textarea {
-                font-size: 16px; /* iOS自動ズーム対策 */
+                font-size: 16px;
             }
         }
-        .selection-highlight {
-            background-color: #fbbf24;
-            padding: 2px 4px;
-            border-radius: 2px;
+        .step-container {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 p-3 md:p-8">
 
-    <div class="max-w-6xl mx-auto">
-        <!-- ヘッダー -->
-        <div class="bg-white rounded-xl shadow-md p-6 mb-6 border border-slate-200">
-            <h1 class="text-2xl font-bold text-slate-900 mb-2 flex items-center gap-2">
-                ⚙️ 放送部 テンプレートコンバーター
-            </h1>
-            <p class="text-sm text-slate-600">
-                テキストを貼り付けて、テキスト内の部分を選択（タップ&ドラッグ）してから、「入力」または「選択肢」ボタンを押してください。
-            </p>
+    <div class="max-w-4xl mx-auto">
+        <!-- プログレスバー -->
+        <div class="mb-8">
+            <div class="flex justify-between items-center mb-4">
+                <div class="text-center flex-1">
+                    <div id="step1-badge" class="inline-block w-10 h-10 bg-blue-600 text-white rounded-full font-bold flex items-center justify-center">1</div>
+                    <p class="text-xs mt-2 font-semibold text-slate-700">テキスト入力</p>
+                </div>
+                <div class="flex-1 h-1 bg-slate-300 mx-2 mt-5" id="progress-1-2"></div>
+                <div class="text-center flex-1">
+                    <div id="step2-badge" class="inline-block w-10 h-10 bg-slate-300 text-slate-600 rounded-full font-bold flex items-center justify-center">2</div>
+                    <p class="text-xs mt-2 font-semibold text-slate-600">変数設定</p>
+                </div>
+                <div class="flex-1 h-1 bg-slate-300 mx-2 mt-5" id="progress-2-3"></div>
+                <div class="text-center flex-1">
+                    <div id="step3-badge" class="inline-block w-10 h-10 bg-slate-300 text-slate-600 rounded-full font-bold flex items-center justify-center">3</div>
+                    <p class="text-xs mt-2 font-semibold text-slate-600">完了</p>
+                </div>
+            </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
-            <!-- 左：テキスト入力エリア -->
-            <div class="lg:col-span-2 flex flex-col gap-4">
-                <div class="bg-white rounded-xl shadow p-4 border border-slate-200 flex-1 flex flex-col">
-                    <label class="block text-sm font-bold text-slate-700 mb-2">① テキストを貼り付け</label>
-                    <textarea id="inputText" class="text-area w-full flex-1 min-h-[400px] p-3 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="ここに台本テキストを貼り付けてください..."></textarea>
+        <!-- ステップ1：テキスト入力 -->
+        <div id="step1" class="step-container">
+            <div class="bg-white rounded-xl shadow-md p-6 mb-6 border border-slate-200">
+                <h1 class="text-2xl font-bold text-slate-900 mb-2">⚙️ ステップ1：テキストを貼り付け</h1>
+                <p class="text-sm text-slate-600">台本テキストを貼り付けてください。</p>
+            </div>
+
+            <div class="bg-white rounded-xl shadow p-4 border border-slate-200 mb-6 flex flex-col">
+                <textarea id="step1Text" class="w-full min-h-[400px] p-3 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="ここに台本テキストを貼り付けてください..."></textarea>
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="goToStep2()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow transition text-base">
+                    次へ →
+                </button>
+            </div>
+        </div>
+
+        <!-- ステップ2：変数設定 -->
+        <div id="step2" class="step-container hidden">
+            <div class="bg-white rounded-xl shadow-md p-6 mb-6 border border-slate-200">
+                <h1 class="text-2xl font-bold text-slate-900 mb-2">📋 ステップ2：変数を設定</h1>
+                <p class="text-sm text-slate-600">テキスト内の部分を選択（タップ&ドラッグ）して、「入力」または「選択肢」を選んでください。</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+                <!-- プレビュー -->
+                <div class="lg:col-span-2 bg-white rounded-xl shadow p-4 border border-slate-200">
+                    <p class="text-sm font-bold text-slate-700 mb-3">本文（選択不可）</p>
+                    <textarea id="step2Preview" readonly class="w-full min-h-[350px] p-3 bg-slate-50 border border-slate-300 rounded-lg text-sm font-mono" placeholder="本文がここに表示されます"></textarea>
                 </div>
 
-                <!-- 範囲選択時の操作パネル（画面上部のポップアップ） -->
-                <div id="selectionPanel" class="hidden fixed top-0 left-0 right-0 z-50 bg-white border-b-2 border-amber-300 shadow-lg p-4">
-                    <div class="max-w-6xl mx-auto flex items-center gap-4">
-                        <div class="flex-1 min-w-0">
-                            <p class="text-xs text-slate-600 mb-1">選択中：</p>
-                            <p id="selectedText" class="text-sm text-amber-700 font-bold break-words line-clamp-2"></p>
-                        </div>
-                        <div class="flex gap-2 flex-shrink-0">
-                            <button onclick="startInputMode()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition text-sm whitespace-nowrap">
-                                📝 入力型
-                            </button>
-                            <button onclick="startSelectMode()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition text-sm whitespace-nowrap">
-                                📋 選択肢型
-                            </button>
-                            <button onclick="cancelModal()" class="bg-slate-400 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg transition text-sm whitespace-nowrap">
-                                ✕
-                            </button>
-                        </div>
+                <!-- 設定パネル -->
+                <div class="bg-white rounded-xl shadow p-4 border border-slate-200 flex flex-col gap-3 h-fit">
+                    <p class="text-sm font-bold text-slate-700">変数リスト</p>
+                    <div id="step2VarList" class="space-y-2 flex-1 overflow-y-auto max-h-96">
+                        <p class="text-xs text-slate-500 text-center py-4">まだ変数はありません</p>
                     </div>
+                    <button onclick="showInputModal()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition text-sm">
+                        ➕ 入力型を追加
+                    </button>
+                    <button onclick="showSelectModal()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition text-sm">
+                        ➕ 選択肢型を追加
+                    </button>
                 </div>
             </div>
 
-            <!-- 右：設定パネル -->
-            <div class="lg:col-span-2 flex flex-col gap-4">
-                <!-- 入力型設定モーダル（ポップアップ） -->
-                <div id="inputModal" class="hidden fixed top-20 left-4 right-4 md:left-1/2 md:right-auto md:w-96 md:-translate-x-1/2 z-50 bg-white rounded-xl shadow-lg p-6 border border-slate-200 max-h-[80vh] overflow-y-auto">
-                    <h3 class="text-lg font-bold text-slate-900 mb-4">📝 入力型フィールド</h3>
-                    
-                    <div class="mb-4">
-                        <label class="block text-sm font-semibold text-slate-700 mb-2">穴抜きサイズ</label>
-                        <div class="grid grid-cols-3 gap-2">
-                            <button onclick="selectInputSize('short')" id="btn-short" class="py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm">
-                                短い
-                            </button>
-                            <button onclick="selectInputSize('name')" id="btn-name" class="py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm">
-                                名前
-                            </button>
-                            <button onclick="selectInputSize('custom')" id="btn-custom" class="py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm">
-                                カスタム
-                            </button>
-                        </div>
-                    </div>
+            <div class="flex gap-4">
+                <button onclick="goToStep1()" class="flex-1 bg-slate-400 hover:bg-slate-500 text-white font-bold py-3 px-6 rounded-lg shadow transition text-base">
+                    ← 戻る
+                </button>
+                <button onclick="goToStep3()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow transition text-base">
+                    次へ →
+                </button>
+            </div>
+        </div>
 
-                    <div id="customSizeInput" class="hidden mb-4">
-                        <label class="block text-sm font-semibold text-slate-700 mb-1">文字数</label>
-                        <input type="number" id="customCharCount" class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="例: 10" min="1" value="5">
-                    </div>
+        <!-- ステップ3：完了 -->
+        <div id="step3" class="step-container hidden">
+            <div class="bg-white rounded-xl shadow-md p-6 mb-6 border border-slate-200">
+                <h1 class="text-2xl font-bold text-slate-900 mb-2">✨ ステップ3：完了</h1>
+                <p class="text-sm text-slate-600">下のMarkdownをコピーして、テンプレートファイルに貼り付けてください。</p>
+            </div>
 
-                    <div class="mb-4">
-                        <label class="block text-sm font-semibold text-slate-700 mb-1">ラベル名</label>
-                        <input type="text" id="inputLabel" class="w-full border border-slate-300 rounded-lg p-2 text-base" placeholder="例: 選手氏名">
-                    </div>
+            <div class="bg-white rounded-xl shadow p-4 border border-slate-200 mb-6">
+                <div class="flex justify-between items-center mb-3">
+                    <p class="text-sm font-bold text-slate-700">変換結果（Markdown）</p>
+                    <button onclick="copyToClipboard()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-1.5 px-3 rounded transition">
+                        📋 コピー
+                    </button>
+                </div>
+                <textarea id="step3Output" readonly class="w-full min-h-[400px] p-3 bg-slate-900 text-green-400 border border-slate-700 rounded-lg text-xs font-mono outline-none"></textarea>
+            </div>
 
-                    <div class="flex gap-2">
-                        <button onclick="applyInputField()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition text-base">
-                            確定
+            <div class="flex gap-4">
+                <button onclick="goToStep1()" class="flex-1 bg-slate-400 hover:bg-slate-500 text-white font-bold py-3 px-6 rounded-lg shadow transition text-base">
+                    ← 最初に戻る
+                </button>
+                <button onclick="goToStep1()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg shadow transition text-base">
+                    ✓ 完了
+                </button>
+            </div>
+        </div>
+
+        <!-- 入力型モーダル -->
+        <div id="inputModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-xl shadow-lg p-6 max-w-sm w-full max-h-[80vh] overflow-y-auto">
+                <h3 class="text-lg font-bold text-slate-900 mb-4">📝 入力型フィールドを追加</h3>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">テキスト内容</label>
+                    <input type="text" id="inputContent" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-slate-50" readonly>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">穴抜きサイズ</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="selectInputSize('short')" id="btn-short" class="py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm">
+                            短い
                         </button>
-                        <button onclick="cancelModal()" class="flex-1 bg-slate-400 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg transition text-base">
-                            キャンセル
+                        <button onclick="selectInputSize('name')" id="btn-name" class="py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm">
+                            名前
+                        </button>
+                        <button onclick="selectInputSize('custom')" id="btn-custom" class="py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm">
+                            カスタム
                         </button>
                     </div>
                 </div>
 
-                <!-- 選択肢型設定モーダル（ポップアップ） -->
-                <div id="selectModal" class="hidden fixed top-20 left-4 right-4 md:left-1/2 md:right-auto md:w-96 md:-translate-x-1/2 z-50 bg-white rounded-xl shadow-lg p-6 border border-slate-200 max-h-[80vh] overflow-y-auto">
-                    <h3 class="text-lg font-bold text-slate-900 mb-4">📋 選択肢型フィールド</h3>
-                    
-                    <div class="mb-4">
-                        <label class="block text-sm font-semibold text-slate-700 mb-2">プリセット</label>
-                        <div class="space-y-2">
-                            <button onclick="selectPreset('gakunen')" id="btn-gakunen" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
-                                📚 学年（1,2,3）
-                            </button>
-                            <button onclick="selectPreset('kumi')" id="btn-kumi" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
-                                👥 クラス（1～7）
-                            </button>
-                            <button onclick="selectPreset('year')" id="btn-year" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
-                                📅 年度（令和8～6）
-                            </button>
-                            <button onclick="selectPreset('custom')" id="btn-select-custom" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
-                                ⚙️ カスタム
-                            </button>
-                        </div>
-                    </div>
+                <div id="customSizeInput" class="hidden mb-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">文字数</label>
+                    <input type="number" id="customCharCount" class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="例: 10" min="1" value="5">
+                </div>
 
-                    <div id="customSelectInput" class="hidden mb-4">
-                        <label class="block text-sm font-semibold text-slate-700 mb-1">選択肢（カンマ区切り、または「1〜5」形式）</label>
-                        <input type="text" id="customOptions" class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="例: 1,2,3 または 1〜3">
-                    </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">ラベル名</label>
+                    <input type="text" id="inputLabel" class="w-full border border-slate-300 rounded-lg p-2 text-base" placeholder="例: 選手氏名">
+                </div>
 
-                    <div class="mb-4">
-                        <label class="block text-sm font-semibold text-slate-700 mb-1">ラベル名</label>
-                        <input type="text" id="selectLabel" class="w-full border border-slate-300 rounded-lg p-2 text-base" placeholder="例: 対象学年">
-                    </div>
+                <div class="flex gap-2">
+                    <button onclick="applyInputField()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition">
+                        追加
+                    </button>
+                    <button onclick="closeModal()" class="flex-1 bg-slate-400 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg transition">
+                        キャンセル
+                    </button>
+                </div>
+            </div>
+        </div>
 
-                    <div class="flex gap-2">
-                        <button onclick="applySelectField()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition text-base">
-                            確定
+        <!-- 選択肢型モーダル -->
+        <div id="selectModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-xl shadow-lg p-6 max-w-sm w-full max-h-[80vh] overflow-y-auto">
+                <h3 class="text-lg font-bold text-slate-900 mb-4">📋 選択肢型フィールドを追加</h3>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">テキスト内容</label>
+                    <input type="text" id="selectContent" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-slate-50" readonly>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">プリセット</label>
+                    <div class="space-y-2">
+                        <button onclick="selectPreset('gakunen')" id="btn-gakunen" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
+                            📚 学年（1,2,3）
                         </button>
-                        <button onclick="cancelModal()" class="flex-1 bg-slate-400 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg transition text-base">
-                            キャンセル
+                        <button onclick="selectPreset('kumi')" id="btn-kumi" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
+                            👥 クラス（1～7）
+                        </button>
+                        <button onclick="selectPreset('year')" id="btn-year" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
+                            📅 年度（令和8～6）
+                        </button>
+                        <button onclick="selectPreset('custom')" id="btn-select-custom" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
+                            ⚙️ カスタム
                         </button>
                     </div>
                 </div>
 
-                <!-- 出力結果（ポップアップ） -->
-                <div id="outputSection" class="hidden fixed bottom-4 right-4 w-80 z-40 bg-white rounded-xl shadow-lg p-4 border border-slate-200 max-h-96 flex flex-col">
-                    <div class="flex justify-between items-center mb-3">
-                        <label class="block text-sm font-bold text-slate-700">② 変換結果</label>
-                        <button onclick="copyToClipboard()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-1.5 px-3 rounded transition">
-                            📋 コピー
-                        </button>
-                    </div>
-                    <textarea id="outputText" readonly class="w-full flex-1 p-3 bg-slate-900 text-green-400 border border-slate-700 rounded-lg text-xs font-mono outline-none"></textarea>
+                <div id="customSelectInput" class="hidden mb-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">選択肢（カンマ区切り、または「1〜5」形式）</label>
+                    <input type="text" id="customOptions" class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="例: 1,2,3 または 1〜3">
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">ラベル名</label>
+                    <input type="text" id="selectLabel" class="w-full border border-slate-300 rounded-lg p-2 text-base" placeholder="例: 対象学年">
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="applySelectField()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition">
+                        追加
+                    </button>
+                    <button onclick="closeModal()" class="flex-1 bg-slate-400 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg transition">
+                        キャンセル
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        let selectedText = "";
-        let selectionStart = -1;
-        let selectionEnd = -1;
-        let currentMode = null; // "input" or "select"
-        let allReplacements = []; // {start, end, label, type, size/options}
+        let step1TextContent = "";
+        let allReplacements = []; // {content, label, type, size/options}
 
-        // テキストエリアの選択イベント
-        document.getElementById("inputText").addEventListener("mouseup", handleSelection);
-        document.getElementById("inputText").addEventListener("touchend", handleSelection);
-
-        function handleSelection() {
-            const textarea = document.getElementById("inputText");
-            const start = textarea.selectionStart;
-            const end = textarea.selectionEnd;
-
-            if (start !== end) {
-                selectedText = textarea.value.substring(start, end);
-                selectionStart = start;
-                selectionEnd = end;
-                document.getElementById("selectedText").textContent = selectedText;
-                document.getElementById("selectionPanel").classList.remove("hidden");
-            } else {
-                document.getElementById("selectionPanel").classList.add("hidden");
-            }
+        function goToStep1() {
+            document.getElementById("step1").classList.remove("hidden");
+            document.getElementById("step2").classList.add("hidden");
+            document.getElementById("step3").classList.add("hidden");
+            updateProgressBar(1);
         }
 
-        function startInputMode() {
-            currentMode = "input";
+        function goToStep2() {
+            const text = document.getElementById("step1Text").value.trim();
+            if (!text) {
+                alert("テキストを入力してください");
+                return;
+            }
+            step1TextContent = text;
+            allReplacements = [];
+            document.getElementById("step2Preview").value = text;
+
+            document.getElementById("step1").classList.add("hidden");
+            document.getElementById("step2").classList.remove("hidden");
+            document.getElementById("step3").classList.add("hidden");
+            updateProgressBar(2);
+            updateVarList();
+        }
+
+        function goToStep3() {
+            if (allReplacements.length === 0) {
+                alert("最低1つの変数を追加してください");
+                return;
+            }
+
+            // Markdown生成
+            let text = step1TextContent;
+            const sortedReplacements = [...allReplacements].sort((a, b) => b.contentIndex - a.contentIndex);
+            sortedReplacements.forEach(rep => {
+                let placeholder = `{{${rep.label}|${rep.type}`;
+                if (rep.type === "select") {
+                    placeholder += `|${rep.options}`;
+                } else if (rep.type === "input") {
+                    placeholder += `|${rep.size}`;
+                }
+                placeholder += `}}`;
+                text = text.replace(rep.content, placeholder);
+            });
+
+            document.getElementById("step3Output").value = text;
+            document.getElementById("step1").classList.add("hidden");
+            document.getElementById("step2").classList.add("hidden");
+            document.getElementById("step3").classList.remove("hidden");
+            updateProgressBar(3);
+        }
+
+        function updateProgressBar(step) {
+            const badges = [
+                { id: "step1-badge", color: "bg-blue-600", textColor: "text-white" },
+                { id: "step2-badge", color: "bg-blue-600", textColor: "text-white" },
+                { id: "step3-badge", color: "bg-blue-600", textColor: "text-white" }
+            ];
+            const progressBars = ["progress-1-2", "progress-2-3"];
+
+            badges.forEach((badge, idx) => {
+                const elem = document.getElementById(badge.id);
+                if (idx + 1 <= step) {
+                    elem.classList.remove("bg-slate-300", "text-slate-600");
+                    elem.classList.add(badge.color, badge.textColor);
+                } else {
+                    elem.classList.remove(badge.color, badge.textColor);
+                    elem.classList.add("bg-slate-300", "text-slate-600");
+                }
+            });
+
+            progressBars.forEach((bar, idx) => {
+                const elem = document.getElementById(bar);
+                if (idx + 1 < step) {
+                    elem.classList.remove("bg-slate-300");
+                    elem.classList.add("bg-blue-600");
+                } else {
+                    elem.classList.remove("bg-blue-600");
+                    elem.classList.add("bg-slate-300");
+                }
+            });
+        }
+
+        function showInputModal() {
             document.getElementById("inputModal").classList.remove("hidden");
             document.getElementById("selectModal").classList.add("hidden");
-            document.getElementById("selectionPanel").classList.add("hidden");
-            // デフォルトを「名前」に
             selectInputSize("name");
+            document.getElementById("inputLabel").value = "";
+            document.getElementById("inputContent").value = "";
         }
 
-        function startSelectMode() {
-            currentMode = "select";
+        function showSelectModal() {
             document.getElementById("selectModal").classList.remove("hidden");
             document.getElementById("inputModal").classList.add("hidden");
-            document.getElementById("selectionPanel").classList.add("hidden");
+            selectPreset("gakunen");
+            document.getElementById("selectLabel").value = "";
+            document.getElementById("selectContent").value = "";
+        }
+
+        function closeModal() {
+            document.getElementById("inputModal").classList.add("hidden");
+            document.getElementById("selectModal").classList.add("hidden");
         }
 
         function selectInputSize(size) {
@@ -229,7 +353,6 @@
                 document.getElementById("btn-custom").classList.add("border-blue-500", "bg-blue-100");
                 document.getElementById("customSizeInput").classList.remove("hidden");
             }
-
             window.currentInputSize = size;
         }
 
@@ -260,8 +383,10 @@
 
         function applyInputField() {
             const label = document.getElementById("inputLabel").value.trim();
-            if (!label) {
-                alert("ラベル名を入力してください");
+            const content = document.getElementById("inputContent").value.trim();
+            
+            if (!label || !content) {
+                alert("ラベル名とテキスト内容を入力してください");
                 return;
             }
 
@@ -272,22 +397,25 @@
                 sizeInfo = `custom_${customCount}`;
             }
 
+            const contentIndex = step1TextContent.indexOf(content);
             allReplacements.push({
-                start: selectionStart,
-                end: selectionEnd,
+                content: content,
                 label: label,
                 type: "input",
-                size: sizeInfo
+                size: sizeInfo,
+                contentIndex: contentIndex
             });
 
-            updateOutput();
-            cancelModal();
+            updateVarList();
+            closeModal();
         }
 
         function applySelectField() {
             const label = document.getElementById("selectLabel").value.trim();
-            if (!label) {
-                alert("ラベル名を入力してください");
+            const content = document.getElementById("selectContent").value.trim();
+
+            if (!label || !content) {
+                alert("ラベル名とテキスト内容を入力してください");
                 return;
             }
 
@@ -303,19 +431,19 @@
                 options = expandRange(customInput);
             }
 
+            const contentIndex = step1TextContent.indexOf(content);
             allReplacements.push({
-                start: selectionStart,
-                end: selectionEnd,
+                content: content,
                 label: label,
                 type: "select",
-                options: options
+                options: options,
+                contentIndex: contentIndex
             });
 
-            updateOutput();
-            cancelModal();
+            updateVarList();
+            closeModal();
         }
 
-        // 「1〜3」を「1,2,3」に展開
         function expandRange(input) {
             const rangeMatch = input.match(/^(\d+)〜(\d+)$/);
             if (rangeMatch) {
@@ -327,41 +455,35 @@
                 }
                 return arr.join(",");
             }
-            return input; // そのまま返す
+            return input;
         }
 
-        function updateOutput() {
-            const textarea = document.getElementById("inputText");
-            let text = textarea.value;
+        function updateVarList() {
+            const container = document.getElementById("step2VarList");
+            if (allReplacements.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">まだ変数はありません</p>';
+                return;
+            }
 
-            // 後ろから置換していく（インデックスがズレないように）
-            const sortedReplacements = [...allReplacements].sort((a, b) => b.start - a.start);
-
-            sortedReplacements.forEach(rep => {
-                let placeholder = `{{${rep.label}|${rep.type}`;
-                if (rep.type === "select") {
-                    placeholder += `|${rep.options}`;
-                } else if (rep.type === "input") {
-                    placeholder += `|${rep.size}`;
-                }
-                placeholder += `}}`;
-
-                text = text.substring(0, rep.start) + placeholder + text.substring(rep.end);
-            });
-
-            document.getElementById("outputText").value = text;
-            document.getElementById("outputSection").classList.remove("hidden");
+            container.innerHTML = allReplacements.map((rep, idx) => `
+                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs">
+                    <div class="font-semibold text-slate-700 mb-1">「${rep.content}」</div>
+                    <div class="text-slate-600">ラベル: <span class="font-mono">${rep.label}</span></div>
+                    <div class="text-slate-600">タイプ: <span class="font-mono">${rep.type}</span></div>
+                    <button onclick="removeVar(${idx})" class="text-red-600 hover:text-red-700 text-xs mt-2">
+                        ✕ 削除
+                    </button>
+                </div>
+            `).join("");
         }
 
-        function cancelModal() {
-            document.getElementById("inputModal").classList.add("hidden");
-            document.getElementById("selectModal").classList.add("hidden");
-            document.getElementById("selectionPanel").classList.add("hidden");
-            currentMode = null;
+        function removeVar(idx) {
+            allReplacements.splice(idx, 1);
+            updateVarList();
         }
 
         function copyToClipboard() {
-            const outputText = document.getElementById("outputText");
+            const outputText = document.getElementById("step3Output");
             outputText.select();
             document.execCommand("copy");
             alert("Markdownをクリップボードにコピーしました！");
