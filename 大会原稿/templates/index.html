@@ -52,29 +52,35 @@
                     <textarea id="inputText" class="text-area w-full flex-1 min-h-[400px] p-3 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="ここに台本テキストを貼り付けてください..."></textarea>
                 </div>
 
-                <!-- 範囲選択時の操作パネル -->
-                <div id="selectionPanel" class="hidden bg-white rounded-xl shadow p-4 border border-amber-300 border-2">
-                    <p class="text-xs text-slate-600 mb-3">
-                        <strong id="selectedText" class="text-amber-700 font-bold break-words"></strong>
-                    </p>
-                    <div class="flex gap-2">
-                        <button onclick="startInputMode()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition text-base">
-                            📝 入力型
-                        </button>
-                        <button onclick="startSelectMode()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition text-base">
-                            📋 選択肢型
-                        </button>
+                <!-- 範囲選択時の操作パネル（画面上部のポップアップ） -->
+                <div id="selectionPanel" class="hidden fixed top-0 left-0 right-0 z-50 bg-white border-b-2 border-amber-300 shadow-lg p-4">
+                    <div class="max-w-6xl mx-auto flex items-center gap-4">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs text-slate-600 mb-1">選択中：</p>
+                            <p id="selectedText" class="text-sm text-amber-700 font-bold break-words line-clamp-2"></p>
+                        </div>
+                        <div class="flex gap-2 flex-shrink-0">
+                            <button onclick="startInputMode()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition text-sm whitespace-nowrap">
+                                📝 入力型
+                            </button>
+                            <button onclick="startSelectMode()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition text-sm whitespace-nowrap">
+                                📋 選択肢型
+                            </button>
+                            <button onclick="cancelModal()" class="bg-slate-400 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg transition text-sm whitespace-nowrap">
+                                ✕
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <!-- 右：設定パネル -->
             <div class="lg:col-span-2 flex flex-col gap-4">
-                <!-- 入力型設定モーダル -->
-                <div id="inputModal" class="hidden bg-white rounded-xl shadow p-6 border border-slate-200 flex flex-col gap-4">
-                    <h3 class="text-lg font-bold text-slate-900">📝 入力型フィールド</h3>
+                <!-- 入力型設定モーダル（ポップアップ） -->
+                <div id="inputModal" class="hidden fixed top-20 left-4 right-4 md:left-1/2 md:right-auto md:w-96 md:-translate-x-1/2 z-50 bg-white rounded-xl shadow-lg p-6 border border-slate-200 max-h-[80vh] overflow-y-auto">
+                    <h3 class="text-lg font-bold text-slate-900 mb-4">📝 入力型フィールド</h3>
                     
-                    <div>
+                    <div class="mb-4">
                         <label class="block text-sm font-semibold text-slate-700 mb-2">穴抜きサイズ</label>
                         <div class="grid grid-cols-3 gap-2">
                             <button onclick="selectInputSize('short')" id="btn-short" class="py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm">
@@ -89,12 +95,12 @@
                         </div>
                     </div>
 
-                    <div id="customSizeInput" class="hidden">
+                    <div id="customSizeInput" class="hidden mb-4">
                         <label class="block text-sm font-semibold text-slate-700 mb-1">文字数</label>
                         <input type="number" id="customCharCount" class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="例: 10" min="1" value="5">
                     </div>
 
-                    <div>
+                    <div class="mb-4">
                         <label class="block text-sm font-semibold text-slate-700 mb-1">ラベル名</label>
                         <input type="text" id="inputLabel" class="w-full border border-slate-300 rounded-lg p-2 text-base" placeholder="例: 選手氏名">
                     </div>
@@ -109,11 +115,11 @@
                     </div>
                 </div>
 
-                <!-- 選択肢型設定モーダル -->
-                <div id="selectModal" class="hidden bg-white rounded-xl shadow p-6 border border-slate-200 flex flex-col gap-4">
-                    <h3 class="text-lg font-bold text-slate-900">📋 選択肢型フィールド</h3>
+                <!-- 選択肢型設定モーダル（ポップアップ） -->
+                <div id="selectModal" class="hidden fixed top-20 left-4 right-4 md:left-1/2 md:right-auto md:w-96 md:-translate-x-1/2 z-50 bg-white rounded-xl shadow-lg p-6 border border-slate-200 max-h-[80vh] overflow-y-auto">
+                    <h3 class="text-lg font-bold text-slate-900 mb-4">📋 選択肢型フィールド</h3>
                     
-                    <div>
+                    <div class="mb-4">
                         <label class="block text-sm font-semibold text-slate-700 mb-2">プリセット</label>
                         <div class="space-y-2">
                             <button onclick="selectPreset('gakunen')" id="btn-gakunen" class="w-full py-2 px-3 bg-slate-200 text-slate-800 font-bold rounded-lg border-2 border-slate-300 transition text-sm text-left">
@@ -131,12 +137,12 @@
                         </div>
                     </div>
 
-                    <div id="customSelectInput" class="hidden">
+                    <div id="customSelectInput" class="hidden mb-4">
                         <label class="block text-sm font-semibold text-slate-700 mb-1">選択肢（カンマ区切り、または「1〜5」形式）</label>
                         <input type="text" id="customOptions" class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="例: 1,2,3 または 1〜3">
                     </div>
 
-                    <div>
+                    <div class="mb-4">
                         <label class="block text-sm font-semibold text-slate-700 mb-1">ラベル名</label>
                         <input type="text" id="selectLabel" class="w-full border border-slate-300 rounded-lg p-2 text-base" placeholder="例: 対象学年">
                     </div>
@@ -151,15 +157,15 @@
                     </div>
                 </div>
 
-                <!-- 出力結果 -->
-                <div id="outputSection" class="hidden bg-white rounded-xl shadow p-4 border border-slate-200 flex flex-col">
+                <!-- 出力結果（ポップアップ） -->
+                <div id="outputSection" class="hidden fixed bottom-4 right-4 w-80 z-40 bg-white rounded-xl shadow-lg p-4 border border-slate-200 max-h-96 flex flex-col">
                     <div class="flex justify-between items-center mb-3">
                         <label class="block text-sm font-bold text-slate-700">② 変換結果</label>
                         <button onclick="copyToClipboard()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-1.5 px-3 rounded transition">
                             📋 コピー
                         </button>
                     </div>
-                    <textarea id="outputText" readonly class="w-full h-[300px] p-3 bg-slate-900 text-green-400 border border-slate-700 rounded-lg text-xs font-mono outline-none"></textarea>
+                    <textarea id="outputText" readonly class="w-full flex-1 p-3 bg-slate-900 text-green-400 border border-slate-700 rounded-lg text-xs font-mono outline-none"></textarea>
                 </div>
             </div>
         </div>
