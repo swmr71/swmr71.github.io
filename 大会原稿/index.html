@@ -13,7 +13,6 @@
                 color: black !important;
                 padding: 0 !important;
             }
-            /* 不要なUIを非表示にする */
             .no-print {
                 display: none !important;
             }
@@ -25,7 +24,7 @@
                 max-width: 100% !important;
                 width: 100% !important;
             }
-            /* 原稿内の入力フォームをテキストとして印刷に馴染ませる */
+            /* 入力フィールド・選択肢を印刷に馴染ませる */
             .inline-field {
                 border: none !important;
                 background: transparent !important;
@@ -37,16 +36,25 @@
                 appearance: none !important;
                 -webkit-appearance: none !important;
                 -moz-appearance: none !important;
-                text-align: left !important; /* 印刷時は左詰めのほうが自然 */
                 display: inline-block !important;
                 width: auto !important;
                 letter-spacing: inherit !important;
             }
-            /* セレクトボックスの矢印などを消す */
             select.inline-field {
                 background-image: none !important;
             }
-            /* 改ページ制御 */
+            /* 穴抜きは括弧のまま表示 */
+            .blank-field {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                color: black !important;
+                font-weight: bold !important;
+                display: inline-block !important;
+                width: auto !important;
+                letter-spacing: inherit !important;
+            }
             .script-section {
                 page-break-before: always;
             }
@@ -55,7 +63,7 @@
             }
         }
 
-        /* 画面上での入力フィールドのスタイル */
+        /* 画面上でのスタイル */
         .inline-field {
             font-family: inherit;
             font-weight: bold;
@@ -72,6 +80,8 @@
             text-align: center;
             display: inline;
             box-sizing: content-box;
+            font-size: 1rem;
+            line-height: 1.5;
         }
         .inline-field:focus {
             outline: none;
@@ -80,22 +90,39 @@
             box-shadow: 0 2px 4px rgba(22, 163, 74, 0.15);
         }
 
+        /* 穴抜きフィールド（印刷対応） */
+        .blank-field {
+            display: inline-block;
+            border: none;
+            border-bottom: 2px solid #000;
+            background: transparent;
+            padding: 0px 2px;
+            margin: 0 2px;
+            font-weight: bold;
+            font-size: 1rem;
+            line-height: 1.5;
+            min-width: 30px;
+            text-align: center;
+            color: #000;
+        }
+
         /* ト書き（指示）のスタイル */
         .togaki-line {
             color: #4b5563;
-            font-size: 0.95rem;
+            font-size: 1rem;
             font-style: italic;
             margin-left: 1.5rem;
             margin-top: 0.75rem;
             margin-bottom: 0.75rem;
             border-left: 3px solid #9ca3af;
             padding-left: 0.75rem;
+            line-height: 1.6;
         }
 
         /* 台詞（セリフ）のスタイル */
         .serif-line {
-            font-size: 1.25rem;
-            line-height: 2;
+            font-size: 1rem;
+            line-height: 1.8;
             font-weight: 700;
             color: #111827;
             margin-top: 1rem;
@@ -105,7 +132,8 @@
         }
 
         /* 特殊マーカー付き台詞 */
-        .serif-line:has(.inline-field) {
+        .serif-line:has(.inline-field),
+        .serif-line:has(.blank-field) {
             border-left: 4px solid #3b82f6;
             padding-left: 0.75rem;
             background-color: #f8fafc;
@@ -114,12 +142,24 @@
             padding-bottom: 0.25rem;
         }
 
-        /* 印刷時のみ、セリフ行背景の青いバーや薄青背景を消して、本番用原稿として見やすくする */
+        /* 印刷時のみ、背景と左枠を消す */
         @media print {
-            .serif-line:has(.inline-field) {
+            .serif-line:has(.inline-field),
+            .serif-line:has(.blank-field) {
                 border-left: none !important;
                 background-color: transparent !important;
                 padding-left: 0.5rem !important;
+            }
+        }
+
+        /* タッチ対応 */
+        @media (hover: none) and (pointer: coarse) {
+            button {
+                min-height: 48px;
+                min-width: 48px;
+            }
+            input, select, textarea {
+                font-size: 16px;
             }
         }
     </style>
@@ -171,10 +211,8 @@
     </div>
 
     <script>
-        // テンプレートデータのキャッシュ用
         let activeTemplateText = "";
 
-        // 外部テンプレートファイルを読み込む
         async function loadTemplate(filePath) {
             if (!filePath) {
                 document.getElementById("welcomeMessage").classList.remove("hidden");
@@ -190,10 +228,8 @@
                 const text = await response.text();
                 activeTemplateText = text;
                 
-                // パースして原稿をレンダリング
                 renderTemplate(text);
 
-                // UIの表示切り替え
                 document.getElementById("welcomeMessage").classList.add("hidden");
                 document.getElementById("scriptContent").classList.remove("hidden");
             } catch (error) {
@@ -202,7 +238,6 @@
             }
         }
 
-        // テンプレート（Markdown）を解析して、インラインフォーム入りのHTMLを組み立てる
         function renderTemplate(text) {
             let bodyText = text;
             const matches = text.match(/^---([\s\S]*?)---([\s\S]*)$/);
@@ -210,36 +245,30 @@
                 bodyText = matches[2].trim();
             }
 
-            // 改行コードの揺れを吸収して分割
             const lines = bodyText.split(/\r?\n/);
             let htmlOutput = "";
 
             lines.forEach((line) => {
                 let trimmed = line.trim();
                 
-                // 空行の場合は原稿の「間」として適切な空隙（マージン）を維持するpタグを入れる
                 if (!trimmed) {
                     htmlOutput += `<p class="h-4 no-print"></p>`;
                     return;
                 }
 
-                // 大見出し（原稿タイトルなど）
                 if (trimmed.startsWith("# ")) {
                     const titleText = trimmed.replace("# ", "");
                     htmlOutput += `<h1 class="text-3xl font-black text-center text-slate-950 mb-8 pb-4 border-b-4 border-double border-slate-950">${titleText}</h1>`;
                 } 
-                // 中見出し（開会式・閉会式など）
                 else if (trimmed.startsWith("## ")) {
                     const sectionText = trimmed.replace("## ", "");
                     htmlOutput += `<h2 class="script-section text-xl font-bold text-slate-900 border-l-4 border-slate-900 pl-3 mt-10 mb-4">${sectionText}</h2>`;
                 } 
-                // ト書き（斜体・グレー枠の指示）
                 else if (trimmed.startsWith("> ")) {
                     const togakiText = trimmed.replace("> ", "");
                     const parsedTogaki = replacePlaceholderToForm(togakiText);
                     htmlOutput += `<div class="togaki-line">※ ${parsedTogaki}</div>`;
                 } 
-                // 普通の行、もしくはセリフ
                 else {
                     let cleanLine = trimmed.replace(/^[-*]\s*/, "");
                     cleanLine = cleanLine.replace(/\*\*/g, "");
@@ -272,20 +301,91 @@
 
                 if (type === 'select') {
                     const options = defaultValue.split(",");
-                    let selectHtml = `<select class="inline-field no-print-arrow" data-label="${label}" style="width: auto;" onchange="syncSameFields(this)">`;
+                    let selectHtml = `<select class="inline-field" data-label="${label}" style="width: auto;" onchange="adjustSelectWidth(this)">`;
                     options.forEach(opt => {
                         selectHtml += `<option value="${opt}">${opt}</option>`;
                     });
                     selectHtml += `</select>`;
                     return selectHtml;
-                } else {
-                    // 印刷時にvalueが乗るよう、value属性とあわせて初期状態のsetAttributeも行う
-                    return `<input type="text" class="inline-field" data-label="${label}" placeholder="${label}" value="${defaultValue}" oninput="syncSameFields(this); adjustInputWidth(this);">`;
+                } else if (type === 'input') {
+                    // defaultValue に size情報が入ってる: "short", "name", "custom_5" など
+                    // セレクトボックスで「入力」「穴抜き」を選べるようにする
+                    const sizeInfo = defaultValue;
+                    const blankWidth = getBlankWidth(sizeInfo);
+                    
+                    let selectHtml = `<select class="inline-field" data-label="${label}" data-size="${sizeInfo}" style="width: auto;" onchange="switchInputMode(this)">`;
+                    selectHtml += `<option value="input">入力</option>`;
+                    selectHtml += `<option value="blank">穴抜き</option>`;
+                    selectHtml += `</select>`;
+                    
+                    // 非表示の入力欄を併置（データ保持用）
+                    selectHtml += `<span class="input-mode-holder" data-label="${label}" data-size="${sizeInfo}" style="display: inline;">`;
+                    selectHtml += `<input type="text" class="inline-field hidden-input" data-label="${label}" data-size="${sizeInfo}" placeholder="${label}" value="" oninput="adjustInputWidth(this);" style="display: none;">`;
+                    selectHtml += `</span>`;
+                    
+                    return selectHtml;
                 }
             });
         }
 
-        // 入力したテキストの長さに応じて、インプットボックスの横幅を自動的に調整する
+        function getBlankWidth(sizeInfo) {
+            if (sizeInfo === 'short') return '40px';
+            if (sizeInfo === 'name') return '120px';
+            if (sizeInfo.startsWith('custom_')) {
+                const count = parseInt(sizeInfo.replace('custom_', '')) || 5;
+                return (count * 18) + 'px'; // 1文字約18px
+            }
+            return '80px'; // デフォルト
+        }
+
+        function switchInputMode(selectElement) {
+            const mode = selectElement.value;
+            const label = selectElement.getAttribute('data-label');
+            const sizeInfo = selectElement.getAttribute('data-size');
+            const blankWidth = getBlankWidth(sizeInfo);
+
+            // 同じラベルの他の要素も切り替える
+            document.querySelectorAll(`select[data-label="${label}"]`).forEach(sel => {
+                if (sel !== selectElement) {
+                    sel.value = mode;
+                }
+            });
+
+            // 入力欄と穴抜きの表示切り替え
+            const holders = document.querySelectorAll(`.input-mode-holder[data-label="${label}"]`);
+            holders.forEach(holder => {
+                const input = holder.querySelector('input.hidden-input');
+                const blank = holder.querySelector('.blank-field');
+
+                // 既存の要素を削除
+                if (input) input.remove();
+                if (blank) blank.remove();
+
+                // 新しい要素を作成
+                if (mode === 'input') {
+                    const newInput = document.createElement('input');
+                    newInput.type = 'text';
+                    newInput.className = 'inline-field hidden-input';
+                    newInput.setAttribute('data-label', label);
+                    newInput.setAttribute('data-size', sizeInfo);
+                    newInput.placeholder = label;
+                    newInput.value = '';
+                    newInput.oninput = function() { adjustInputWidth(this); };
+                    holder.appendChild(newInput);
+                    adjustInputWidth(newInput);
+                } else if (mode === 'blank') {
+                    const newBlank = document.createElement('span');
+                    newBlank.className = 'blank-field';
+                    newBlank.setAttribute('data-label', label);
+                    newBlank.style.width = blankWidth;
+                    newBlank.innerHTML = '&nbsp;';
+                    holder.appendChild(newBlank);
+                }
+            });
+
+            adjustSelectWidth(selectElement);
+        }
+
         function adjustInputWidth(inputElement) {
             const value = inputElement.value || inputElement.placeholder || "";
             let len = 0;
@@ -296,51 +396,10 @@
                     len += 1;
                 }
             }
-            const finalWidth = Math.max(len * 11, 60); // 印刷時のはみ出しを防ぐため、少しだけ係数と最小幅をゆったりに調整
+            const finalWidth = Math.max(len * 11, 60);
             inputElement.style.width = finalWidth + 'px';
         }
 
-        // 同じ「ラベル」を持つ要素を自動同期する
-        function syncSameFields(element) {
-            const label = element.getAttribute("data-label");
-            if (!label) return;
-
-            const value = element.value;
-            const allFields = document.querySelectorAll(`.inline-field[data-label="${label}"]`);
-            
-            allFields.forEach(field => {
-                if (field !== element) {
-                    field.value = value;
-                    
-                    // タグの種類に応じて幅調整関数を呼び出す
-                    if (field.tagName.toLowerCase() === 'input') {
-                        adjustInputWidth(field);
-                    } else if (field.tagName.toLowerCase() === 'select') {
-                        adjustSelectWidth(field);
-                    }
-                }
-            });
-        }
-
-        // ページ読み込み時の初期幅調整などをセットアップ
-        function initializeInlineFields() {
-            const inputs = document.querySelectorAll('input.inline-field');
-            inputs.forEach(input => {
-                // DOM上のvalueを明示的に確定させる（印刷対策）
-                input.setAttribute('value', input.value);
-                adjustInputWidth(input);
-            });
-
-            const selects = document.querySelectorAll('select.inline-field');
-            selects.forEach(select => {
-                adjustSelectWidth(select);
-                select.addEventListener('change', function() {
-                    adjustSelectWidth(this);
-                });
-            });
-        }
-
-        // セレクトボックス用の幅自動調整
         function adjustSelectWidth(selectElement) {
             if (selectElement.selectedIndex < 0) return;
             
@@ -353,20 +412,40 @@
             tempSpan.innerText = selectElement.options[selectElement.selectedIndex].text;
             document.body.appendChild(tempSpan);
             
-            // 画面上（矢印あり）と印刷時（矢印なし）のバランスを考慮した余白
             selectElement.style.width = (tempSpan.getBoundingClientRect().width + 28) + 'px';
             document.body.removeChild(tempSpan);
         }
 
-        // 【新設】印刷ボタンを押した際に、現在の入力値をDOMに完全同期してからプリントダイアログを開く
+        function initializeInlineFields() {
+            const inputs = document.querySelectorAll('input.inline-field');
+            inputs.forEach(input => {
+                input.setAttribute('value', input.value);
+                adjustInputWidth(input);
+            });
+
+            const selects = document.querySelectorAll('select.inline-field');
+            selects.forEach(select => {
+                adjustSelectWidth(select);
+                select.addEventListener('change', function() {
+                    adjustSelectWidth(this);
+                });
+            });
+
+            // 初期状態で「入力」モードに設定
+            document.querySelectorAll('select.inline-field[data-size]').forEach(select => {
+                select.value = 'input';
+                switchInputMode(select);
+            });
+        }
+
         function prepareAndPrint() {
-            // すべてのinput要素の現在の値を、HTMLのvalue属性に強制同期
+            // 入力欄のvalue属性を同期
             document.querySelectorAll('input.inline-field').forEach(input => {
                 input.setAttribute('value', input.value);
             });
 
-            // すべてのselect要素の現在選ばれているoptionにselected属性を付与し、他を外す
-            document.querySelectorAll('select.inline-field').forEach(select => {
+            // セレクトボックスの選択状態を同期
+            document.querySelectorAll('select.inline-field[data-size]').forEach(select => {
                 const selectedIndex = select.selectedIndex;
                 Array.from(select.options).forEach((option, index) => {
                     if (index === selectedIndex) {
@@ -377,7 +456,18 @@
                 });
             });
 
-            // 状態が確定したところで印刷を実行
+            // 通常のセレクトボックス（選択肢型）の状態を同期
+            document.querySelectorAll('select.inline-field:not([data-size])').forEach(select => {
+                const selectedIndex = select.selectedIndex;
+                Array.from(select.options).forEach((option, index) => {
+                    if (index === selectedIndex) {
+                        option.setAttribute('selected', 'selected');
+                    } else {
+                        option.removeAttribute('selected');
+                    }
+                });
+            });
+
             window.print();
         }
     </script>
