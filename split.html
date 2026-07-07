@@ -1,1 +1,209 @@
 <!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2列CSV 分割印刷</title>
+  <style>
+    :root {
+      --line-color: #000;
+      --font-size: 14pt;
+      --row-gap: 6mm;
+      --page-padding: 10mm;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #f5f5f5;
+    }
+
+    .controls {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+      padding: 12px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .controls input[type="file"] {
+      max-width: 320px;
+    }
+
+    .sheet {
+      width: 210mm;           /* A4 */
+      min-height: 297mm;
+      margin: 10px auto;
+      background: #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,.12);
+      padding: var(--page-padding);
+      box-sizing: border-box;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 8mm;
+      position: relative;
+      min-height: calc(297mm - 2 * var(--page-padding));
+    }
+
+    /* 中央の仕切り線 */
+    .split::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      border-left: 1px solid var(--line-color);
+      transform: translateX(-0.5px);
+      pointer-events: none;
+    }
+
+    .col {
+      padding: 0 2mm;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: start;
+      min-height: 1.2em;
+      margin-bottom: var(--row-gap);
+      font-size: var(--font-size);
+      line-height: 1.25;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .hint {
+      color: #555;
+      font-size: 0.9rem;
+      margin-left: 8px;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      .controls {
+        display: none !important;
+      }
+
+      .sheet {
+        margin: 0;
+        box-shadow: none;
+        width: auto;
+        min-height: auto;
+        padding: var(--page-padding);
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <input id="csvFile" type="file" accept=".csv,text/csv" />
+    <button id="printBtn" type="button">印刷</button>
+    <span class="hint">CSVは「左列,右列」の2列形式。1行が1セットです。</span>
+  </div>
+
+  <main class="sheet">
+    <section id="split" class="split">
+      <div id="leftCol" class="col"></div>
+      <div id="rightCol" class="col"></div>
+    </section>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById('csvFile');
+    const printBtn = document.getElementById('printBtn');
+    const leftCol = document.getElementById('leftCol');
+    const rightCol = document.getElementById('rightCol');
+
+    printBtn.addEventListener('click', () => window.print());
+    fileInput.addEventListener('change', onFileChange);
+
+    function onFileChange(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '');
+        const rows = parseCsv2Columns(text);
+        render(rows);
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    // シンプルCSVパーサ（ダブルクォート対応）
+    function parseCsv2Columns(csvText) {
+      const lines = csvText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      const out = [];
+
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const cols = parseCsvLine(line);
+        out.push([cols[0] ?? '', cols[1] ?? '']);
+      }
+      return out;
+    }
+
+    function parseCsvLine(line) {
+      const result = [];
+      let cur = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        const next = line[i + 1];
+
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(cur);
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur);
+      return result;
+    }
+
+    function render(rows) {
+      leftCol.innerHTML = '';
+      rightCol.innerHTML = '';
+
+      for (const [left, right] of rows) {
+        const l = document.createElement('div');
+        l.className = 'row';
+        l.textContent = left;
+
+        const r = document.createElement('div');
+        r.className = 'row';
+        r.textContent = right;
+
+        leftCol.appendChild(l);
+        rightCol.appendChild(r);
+      }
+    }
+  </script>
+</body>
+</html>
