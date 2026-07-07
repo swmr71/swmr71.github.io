@@ -10,6 +10,7 @@
       --font-size: 14pt;
       --row-gap: 6mm;
       --page-padding: 10mm;
+      --col-gap: 8mm;
     }
 
     body {
@@ -36,7 +37,7 @@
     }
 
     .sheet {
-      width: 210mm;           /* A4 */
+      width: 210mm;
       min-height: 297mm;
       margin: 10px auto;
       background: #fff;
@@ -48,16 +49,18 @@
     .split {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      column-gap: 8mm;
+      column-gap: var(--col-gap);
+      row-gap: var(--row-gap);
       position: relative;
       min-height: calc(297mm - 2 * var(--page-padding));
+      align-items: start;
     }
 
-    /* 中央の仕切り線 */
+    /* 中央の仕切り線（column-gap の中央に引く） */
     .split::before {
       content: "";
       position: absolute;
-      left: 50%;
+      left: calc(50% + (var(--col-gap) / 2));
       top: 0;
       bottom: 0;
       border-left: 1px solid var(--line-color);
@@ -65,16 +68,9 @@
       pointer-events: none;
     }
 
-    .col {
+    .cell {
       padding: 0 2mm;
-    }
-
-    .row {
-      display: grid;
-      grid-template-columns: 1fr;
-      align-items: start;
       min-height: 1.2em;
-      margin-bottom: var(--row-gap);
       font-size: var(--font-size);
       line-height: 1.25;
       white-space: pre-wrap;
@@ -88,13 +84,9 @@
     }
 
     @media print {
-      body {
-        background: #fff;
-      }
+      body { background: #fff; }
 
-      .controls {
-        display: none !important;
-      }
+      .controls { display: none !important; }
 
       .sheet {
         margin: 0;
@@ -120,17 +112,13 @@
   </div>
 
   <main class="sheet">
-    <section id="split" class="split">
-      <div id="leftCol" class="col"></div>
-      <div id="rightCol" class="col"></div>
-    </section>
+    <section id="split" class="split"></section>
   </main>
 
   <script>
     const fileInput = document.getElementById('csvFile');
     const printBtn = document.getElementById('printBtn');
-    const leftCol = document.getElementById('leftCol');
-    const rightCol = document.getElementById('rightCol');
+    const split = document.getElementById('split');
     const swapCols = document.getElementById('swapCols');
 
     let currentRows = [];
@@ -193,22 +181,20 @@
     }
 
     function render(rows) {
-      leftCol.innerHTML = '';
-      rightCol.innerHTML = '';
-
+      split.innerHTML = '';
       const swapped = swapCols.checked;
 
       for (const [left, right] of rows) {
         const l = document.createElement('div');
-        l.className = 'row';
+        l.className = 'cell';
         l.textContent = swapped ? right : left;
 
         const r = document.createElement('div');
-        r.className = 'row';
+        r.className = 'cell';
         r.textContent = swapped ? left : right;
 
-        leftCol.appendChild(l);
-        rightCol.appendChild(r);
+        split.appendChild(l);
+        split.appendChild(r);
       }
     }
   </script>
