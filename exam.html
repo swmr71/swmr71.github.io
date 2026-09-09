@@ -77,8 +77,8 @@
 <body>
 
 <div class="input-area">
-    <h2>ワークシート生成 (10問)</h2>
-    <textarea id="problemInput" placeholder="スプレッドシートの10行をここに貼り付け"></textarea>
+    <h2>ワークシート生成</h2>
+    <textarea id="problemInput" placeholder="スプレッドシートの行をここに貼り付け"></textarea>
     <br>
     <button onclick="generateSheet()">ワークシートを表示</button>
     <button onclick="window.print()" style="background-color: #28a745;">PDF / 印刷</button>
@@ -102,7 +102,7 @@
         
         contentDiv.innerHTML = '';
         
-        lines.slice(0, 10).forEach((line, i) => {
+        lines.forEach((line, i) => {
             const row = document.createElement('div');
             row.className = 'row';
             
