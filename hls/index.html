@@ -13,7 +13,7 @@
 </head>
 <body>
 <h1>HLS分割ツール</h1>
-<p>動画を6秒区切りに変換してzipにします。処理はこのPCの中だけで行い、動画はどこにも送りません。PC版のChromeかEdge向けです。</p>
+<p>動画を10秒区切りに変換してzipにします。処理はこのPCの中だけで行い、動画はどこにも送りません。PC版のChromeかEdge向けです。</p>
 <input type="file" id="file" accept="video/*">
 <div>画質: <select id="quality">
   <option value="auto">自動切り替え用(720pと480pの両方)</option>
@@ -100,7 +100,7 @@ async function encode(file, out, target, prefix, progress) {
   const output = new Output({
     format: new HlsOutputFormat({
       segmentFormat: new MpegTsOutputFormat(),
-      targetDuration: 6,
+      targetDuration: 10,
       getSegmentPath: info => name(info.n - 1),
       onSegment: (t, info) => { sizes.push(t.buffer.byteLength); return out.add(name(info.n - 1), new Uint8Array(t.buffer)); },
       onPlaylist: content => { playlist = content; }
@@ -111,7 +111,7 @@ async function encode(file, out, target, prefix, progress) {
   conversion = await Conversion.init({
     input, output,
     tracks: 'primary',
-    video: { width, height, fit: 'fill', codec: 'avc', bitrate: BITRATE[target], keyFrameInterval: 6,
+    video: { width, height, fit: 'fill', codec: 'avc', bitrate: BITRATE[target], keyFrameInterval: 10,
              forceTranscode: true, allowRotationMetadata: false },
     audio: { codec: 'aac', bitrate: 128e3, numberOfChannels: 2, sampleRate: 48000, forceTranscode: true }
   });
