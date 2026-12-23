@@ -13,8 +13,13 @@
 </head>
 <body>
 <h1>HLS分割ツール</h1>
-<p>動画を720p・6秒区切りに変換してzipにします。処理はこのPCの中だけで行い、動画はどこにも送りません。PC版のChromeかEdge向けです。</p>
+<p>動画を6秒区切りに変換してzipにします。処理はこのPCの中だけで行い、動画はどこにも送りません。PC版のChromeかEdge向けです。</p>
 <input type="file" id="file" accept="video/*">
+<div>画質: <select id="quality">
+  <option value="auto">自動切り替え用(720pと480pの両方)</option>
+  <option value="720">720pのみ</option>
+  <option value="480">480pのみ(軽い)</option>
+</select></div>
 <div><button id="start" disabled>変換する</button><button id="cancel" hidden>中止</button></div>
 <progress id="bar" max="1" value="0" hidden></progress>
 <p id="status"></p>
@@ -67,18 +72,21 @@ function zipWriter(folder, writable) {
   };
 }
 
-async function convert(file, folder, writable) {
+const BITRATE = { 720: 2.5e6, 480: 1e6 };
+
+// 1つの画質を変換して、区切るたびにzipへ入れる
+async function encode(file, out, target, prefix, progress) {
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   const video = await input.getPrimaryVideoTrack();
   if (!video) throw new Error('映像が見つかりません');
   const audio = await input.getPrimaryAudioTrack();
 
-  // 高さ720pxまで縮小(小さい動画は拡大しない)。縦横は偶数にそろえる
+  // 指定の高さまで縮小(小さい動画は拡大しない)。縦横は偶数にそろえる
   const w = await video.getDisplayWidth(), h = await video.getDisplayHeight();
-  const scale = Math.min(1, 720 / h);
+  const scale = Math.min(1, target / h);
   const width = Math.round(w * scale / 2) * 2, height = Math.round(h * scale / 2) * 2;
 
-  if (!await canEncodeVideo('avc', { width, height, bitrate: 2.5e6 }))
+  if (!await canEncodeVideo('avc', { width, height, bitrate: BITRATE[target] }))
     throw new Error('このブラウザはH.264の書き出しに未対応です');
   const aac = { numberOfChannels: 2, sampleRate: 48000, bitrate: 128e3 };
   // ブラウザがAACを書き出せない場合は、ソフトウェア版で代用する
@@ -86,16 +94,15 @@ async function convert(file, folder, writable) {
   if (audio && !await canEncodeAudio('aac', aac))
     throw new Error('このブラウザはAACの書き出しに未対応です');
 
-  const out = zipWriter(folder, writable);
-  let count = 0;
   let playlist = '';
-  const name = i => 'seg_' + String(i).padStart(3, '0') + '.ts';
+  const sizes = [];
+  const name = i => prefix + String(i).padStart(3, '0') + '.ts';
   const output = new Output({
     format: new HlsOutputFormat({
       segmentFormat: new MpegTsOutputFormat(),
       targetDuration: 6,
       getSegmentPath: info => name(info.n - 1),
-      onSegment: (target, info) => { count++; return out.add(name(info.n - 1), new Uint8Array(target.buffer)); },
+      onSegment: (t, info) => { sizes.push(t.buffer.byteLength); return out.add(name(info.n - 1), new Uint8Array(t.buffer)); },
       onPlaylist: content => { playlist = content; }
     }),
     target: new PathedTarget('master.m3u8', () => new BufferTarget())
@@ -104,7 +111,7 @@ async function convert(file, folder, writable) {
   conversion = await Conversion.init({
     input, output,
     tracks: 'primary',
-    video: { width, height, fit: 'fill', codec: 'avc', bitrate: 2.5e6, keyFrameInterval: 6,
+    video: { width, height, fit: 'fill', codec: 'avc', bitrate: BITRATE[target], keyFrameInterval: 6,
              forceTranscode: true, allowRotationMetadata: false },
     audio: { codec: 'aac', bitrate: 128e3, numberOfChannels: 2, sampleRate: 48000, forceTranscode: true }
   });
@@ -114,11 +121,44 @@ async function convert(file, folder, writable) {
   if (!conversion.isValid || lost.length)
     throw new Error('この動画は変換できません: ' + lost.map(d => d.reason).join(', '));
 
-  conversion.onProgress = p => { $('bar').value = p; $('status').textContent = '変換中… ' + Math.floor(p * 100) + '%'; };
+  conversion.onProgress = progress;
   await conversion.execute();
 
-  // Drive側のプレーヤーは index.m3u8 をそのまま読むので、master ではなくこちらを入れる
-  await out.add('index.m3u8', new TextEncoder().encode(playlist));
+  // 切り替えの判断に使う通信量(1秒未満の端切れは最大値の計算から外す)
+  const durations = [...playlist.matchAll(/#EXTINF:([\d.]+)/g)].map(m => +m[1]);
+  const total = durations.reduce((a, b) => a + b, 0);
+  const average = Math.round(sizes.reduce((a, b) => a + b, 0) * 8 / total);
+  const peak = Math.max(average, ...sizes.map((s, i) => durations[i] >= 1 ? Math.round(s * 8 / durations[i]) : 0));
+  return { playlist, count: sizes.length, width, height, average, peak };
+}
+
+async function sourceHeight(file) {
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  const video = await input.getPrimaryVideoTrack();
+  if (!video) throw new Error('映像が見つかりません');
+  return video.getDisplayHeight();
+}
+
+async function convert(file, folder, writable, quality) {
+  const out = zipWriter(folder, writable);
+  const text = s => new TextEncoder().encode(s);
+  // 元が480p以下なら2種類作っても同じになるので、1種類だけ作る
+  if (quality === 'auto' && await sourceHeight(file) <= 480) quality = '480';
+  const targets = quality === 'auto' ? [480, 720] : [Number(quality)];
+  let count = 0, master = '#EXTM3U\n#EXT-X-VERSION:3\n';
+
+  for (const [i, target] of targets.entries()) {
+    const label = targets.length > 1 ? target + 'p (' + (i + 1) + '/2) ' : '';
+    const r = await encode(file, out, target, targets.length > 1 ? target + '_' : 'seg_', p => {
+      $('bar').value = (i + p) / targets.length;
+      $('status').textContent = '変換中… ' + label + Math.floor(p * 100) + '%';
+    });
+    count += r.count;
+    await out.add(targets.length > 1 ? target + '.m3u8' : 'index.m3u8', text(r.playlist));
+    master += '#EXT-X-STREAM-INF:BANDWIDTH=' + r.peak + ',AVERAGE-BANDWIDTH=' + r.average
+      + ',RESOLUTION=' + r.width + 'x' + r.height + '\n' + target + '.m3u8\n';
+  }
+  if (targets.length > 1) await out.add('index.m3u8', text(master));
   return { count, ...await out.finish() };
 }
 
@@ -136,14 +176,14 @@ $('start').onclick = async () => {
       return;
     }
   }
-  $('start').disabled = $('file').disabled = true;
+  $('start').disabled = $('file').disabled = $('quality').disabled = true;
   $('cancel').hidden = $('bar').hidden = false;
   $('download').hidden = true;
   $('bar').value = 0;
   $('status').textContent = '準備中…';
   const started = performance.now();
   try {
-    const { size, blob, count } = await convert(file, folder, writable);
+    const { size, blob, count } = await convert(file, folder, writable, $('quality').value);
     if (blob) {
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(blob);
@@ -157,7 +197,7 @@ $('start').onclick = async () => {
     $('status').textContent = '失敗: ' + e.message;
   }
   conversion = null;
-  $('start').disabled = $('file').disabled = false;
+  $('start').disabled = $('file').disabled = $('quality').disabled = false;
   $('cancel').hidden = $('bar').hidden = true;
 };
 </script>
