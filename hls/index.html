@@ -31,7 +31,7 @@ import {
   HlsOutputFormat, MpegTsOutputFormat, canEncodeVideo, canEncodeAudio
 } from 'mediabunny';
 import { registerAacEncoder } from '@mediabunny/aac-encoder';
-import { zip } from 'https://cdn.jsdelivr.net/npm/fflate@0.8.4/esm/browser.js';
+import { Zip, ZipPassThrough } from 'https://cdn.jsdelivr.net/npm/fflate@0.8.4/esm/browser.js';
 
 const $ = id => document.getElementById(id);
 let conversion = null, url = null;
@@ -39,7 +39,35 @@ let conversion = null, url = null;
 $('file').onchange = () => { $('start').disabled = !$('file').files.length; };
 $('cancel').onclick = () => conversion?.cancel();
 
-async function convert(file) {
+// zipを少しずつ書き出す。保存先を選べる場合はディスクへ直接、選べない場合はメモリにためる
+function zipWriter(folder, writable) {
+  const chunks = [];
+  let queue = Promise.resolve(), size = 0, failed = null;
+  const zip = new Zip((err, chunk) => {
+    if (err) { failed = err; return; }
+    size += chunk.length;
+    if (writable) queue = queue.then(() => writable.write(chunk));
+    else chunks.push(chunk);
+  });
+  return {
+    add(name, data) {
+      const entry = new ZipPassThrough(folder + '/' + name);
+      zip.add(entry);
+      entry.push(data, true);
+      if (failed) throw failed;
+      return queue;   // 書き込みが終わるまで変換を待たせる
+    },
+    async finish() {
+      zip.end();
+      await queue;
+      if (failed) throw failed;
+      if (writable) await writable.close();
+      return { size, blob: writable ? null : new Blob(chunks, { type: 'application/zip' }) };
+    }
+  };
+}
+
+async function convert(file, folder, writable) {
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   const video = await input.getPrimaryVideoTrack();
   if (!video) throw new Error('映像が見つかりません');
@@ -58,7 +86,8 @@ async function convert(file) {
   if (audio && !await canEncodeAudio('aac', aac))
     throw new Error('このブラウザはAACの書き出しに未対応です');
 
-  const segments = {};
+  const out = zipWriter(folder, writable);
+  let count = 0;
   let playlist = '';
   const name = i => 'seg_' + String(i).padStart(3, '0') + '.ts';
   const output = new Output({
@@ -66,7 +95,7 @@ async function convert(file) {
       segmentFormat: new MpegTsOutputFormat(),
       targetDuration: 6,
       getSegmentPath: info => name(info.n - 1),
-      onSegment: (target, info) => { segments[name(info.n - 1)] = new Uint8Array(target.buffer); },
+      onSegment: (target, info) => { count++; return out.add(name(info.n - 1), new Uint8Array(target.buffer)); },
       onPlaylist: content => { playlist = content; }
     }),
     target: new PathedTarget('master.m3u8', () => new BufferTarget())
@@ -89,15 +118,24 @@ async function convert(file) {
   await conversion.execute();
 
   // Drive側のプレーヤーは index.m3u8 をそのまま読むので、master ではなくこちらを入れる
-  const folder = file.name.replace(/\.[^.]+$/, '') || 'video';
-  const files = { 'index.m3u8': new TextEncoder().encode(playlist), ...segments };
-  const data = await new Promise((ok, ng) =>
-    zip({ [folder]: files }, { level: 0 }, (e, d) => e ? ng(e) : ok(d)));
-  return { folder, data, count: Object.keys(segments).length };
+  await out.add('index.m3u8', new TextEncoder().encode(playlist));
+  return { count, ...await out.finish() };
 }
 
 $('start').onclick = async () => {
   const file = $('file').files[0];
+  const folder = file.name.replace(/\.[^.]+$/, '') || 'video';
+  let writable = null;
+  if (window.showSaveFilePicker) {   // クリック直後に呼ぶ必要がある
+    try {
+      const handle = await showSaveFilePicker({ suggestedName: folder + '.zip',
+        types: [{ description: 'zip', accept: { 'application/zip': ['.zip'] } }] });
+      writable = await handle.createWritable();
+    } catch (e) {
+      if (e.name !== 'AbortError') $('status').textContent = '保存先を開けません: ' + e.message;
+      return;
+    }
+  }
   $('start').disabled = $('file').disabled = true;
   $('cancel').hidden = $('bar').hidden = false;
   $('download').hidden = true;
@@ -105,13 +143,16 @@ $('start').onclick = async () => {
   $('status').textContent = '準備中…';
   const started = performance.now();
   try {
-    const { folder, data, count } = await convert(file);
-    if (url) URL.revokeObjectURL(url);
-    url = URL.createObjectURL(new Blob([data], { type: 'application/zip' }));
-    Object.assign($('download'), { href: url, download: folder + '.zip', hidden: false });
-    $('status').textContent = '完了: ' + count + '個 / ' + (data.length / 1e6).toFixed(1) + ' MB / '
+    const { size, blob, count } = await convert(file, folder, writable);
+    if (blob) {
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(blob);
+      Object.assign($('download'), { href: url, download: folder + '.zip', hidden: false });
+    }
+    $('status').textContent = '完了: ' + count + '個 / ' + (size / 1e6).toFixed(1) + ' MB / '
       + Math.round((performance.now() - started) / 1000) + '秒\n解凍して「' + folder + '」フォルダごとDriveに入れてください。';
   } catch (e) {
+    await writable?.abort().catch(() => {});
     console.error(e);
     $('status').textContent = '失敗: ' + e.message;
   }
