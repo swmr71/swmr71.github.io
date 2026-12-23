@@ -33,7 +33,7 @@
 <script type="module">
 import {
   Input, Output, Conversion, BlobSource, BufferTarget, PathedTarget, ALL_FORMATS,
-  HlsOutputFormat, MpegTsOutputFormat, canEncodeVideo, canEncodeAudio
+  HlsOutputFormat, MpegTsOutputFormat, CanvasSink, canEncodeVideo, canEncodeAudio
 } from 'mediabunny';
 import { registerAacEncoder } from '@mediabunny/aac-encoder';
 import { Zip, ZipPassThrough } from 'https://cdn.jsdelivr.net/npm/fflate@0.8.4/esm/browser.js';
@@ -139,6 +139,26 @@ async function sourceHeight(file) {
   return video.getDisplayHeight();
 }
 
+// 一覧に出すサムネ(始まりから1割の位置の1コマ)。作れなくても変換は続ける
+async function thumbnail(file) {
+  try {
+    const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+    const video = await input.getPrimaryVideoTrack();
+    const start = await video.getFirstTimestamp();
+    const time = start + (await video.computeDuration() - start) * 0.1;
+    const sink = new CanvasSink(video, { width: 480, height: 270, fit: 'contain' });
+    const frame = await sink.getCanvas(time);
+    const canvas = document.createElement('canvas');
+    canvas.width = 480; canvas.height = 270;
+    canvas.getContext('2d').drawImage(frame.canvas, 0, 0, 480, 270);
+    const blob = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.8));
+    return new Uint8Array(await blob.arrayBuffer());
+  } catch (e) {
+    console.warn('サムネを作れません', e);
+    return null;
+  }
+}
+
 async function convert(file, folder, writable, quality) {
   const out = zipWriter(folder, writable);
   const text = s => new TextEncoder().encode(s);
@@ -159,6 +179,8 @@ async function convert(file, folder, writable, quality) {
       + ',RESOLUTION=' + r.width + 'x' + r.height + '\n' + target + '.m3u8\n';
   }
   if (targets.length > 1) await out.add('index.m3u8', text(master));
+  const thumb = await thumbnail(file);
+  if (thumb) await out.add('thumb.jpg', thumb);
   return { count, ...await out.finish() };
 }
 
