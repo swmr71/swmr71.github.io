@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HLS分割ツール</title>
+<style>
+  body { font-family: sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; line-height: 1.6; }
+  button, a.dl { font-size: 1rem; padding: 8px 16px; margin: 8px 8px 8px 0; display: inline-block; }
+  progress { width: 100%; }
+  #status { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>HLS分割ツール</h1>
+<p>動画を720p・6秒区切りに変換してzipにします。処理はこのPCの中だけで行い、動画はどこにも送りません。PC版のChromeかEdge向けです。</p>
+<input type="file" id="file" accept="video/*">
+<div><button id="start" disabled>変換する</button><button id="cancel" hidden>中止</button></div>
+<progress id="bar" max="1" value="0" hidden></progress>
+<p id="status"></p>
+<a id="download" class="dl" hidden>zipをダウンロード</a>
+<script type="importmap">
+{ "imports": {
+  "mediabunny": "https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs",
+  "@mediabunny/aac-encoder": "https://cdn.jsdelivr.net/npm/@mediabunny/aac-encoder@1.66.8/dist/bundles/mediabunny-aac-encoder.min.mjs"
+} }
+</script>
+<script type="module">
+import {
+  Input, Output, Conversion, BlobSource, BufferTarget, PathedTarget, ALL_FORMATS,
+  HlsOutputFormat, MpegTsOutputFormat, canEncodeVideo, canEncodeAudio
+} from 'mediabunny';
+import { registerAacEncoder } from '@mediabunny/aac-encoder';
+import { zip } from 'https://cdn.jsdelivr.net/npm/fflate@0.8.4/esm/browser.js';
+
+const $ = id => document.getElementById(id);
+let conversion = null, url = null;
+
+$('file').onchange = () => { $('start').disabled = !$('file').files.length; };
+$('cancel').onclick = () => conversion?.cancel();
+
+async function convert(file) {
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  const video = await input.getPrimaryVideoTrack();
+  if (!video) throw new Error('映像が見つかりません');
+  const audio = await input.getPrimaryAudioTrack();
+
+  // 高さ720pxまで縮小(小さい動画は拡大しない)。縦横は偶数にそろえる
+  const w = await video.getDisplayWidth(), h = await video.getDisplayHeight();
+  const scale = Math.min(1, 720 / h);
+  const width = Math.round(w * scale / 2) * 2, height = Math.round(h * scale / 2) * 2;
+
+  if (!await canEncodeVideo('avc', { width, height, bitrate: 2.5e6 }))
+    throw new Error('このブラウザはH.264の書き出しに未対応です');
+  const aac = { numberOfChannels: 2, sampleRate: 48000, bitrate: 128e3 };
+  // ブラウザがAACを書き出せない場合は、ソフトウェア版で代用する
+  if (audio && !await canEncodeAudio('aac', aac)) registerAacEncoder();
+  if (audio && !await canEncodeAudio('aac', aac))
+    throw new Error('このブラウザはAACの書き出しに未対応です');
+
+  const segments = {};
+  let playlist = '';
+  const name = i => 'seg_' + String(i).padStart(3, '0') + '.ts';
+  const output = new Output({
+    format: new HlsOutputFormat({
+      segmentFormat: new MpegTsOutputFormat(),
+      targetDuration: 6,
+      getSegmentPath: info => name(info.n - 1),
+      onSegment: (target, info) => { segments[name(info.n - 1)] = new Uint8Array(target.buffer); },
+      onPlaylist: content => { playlist = content; }
+    }),
+    target: new PathedTarget('master.m3u8', () => new BufferTarget())
+  });
+
+  conversion = await Conversion.init({
+    input, output,
+    tracks: 'primary',
+    video: { width, height, fit: 'fill', codec: 'avc', bitrate: 2.5e6, keyFrameInterval: 6,
+             forceTranscode: true, allowRotationMetadata: false },
+    audio: { codec: 'aac', bitrate: 128e3, numberOfChannels: 2, sampleRate: 48000, forceTranscode: true }
+  });
+  // 映像や音声が黙って抜け落ちないようにする
+  const lost = conversion.discardedTracks.filter(d => d.reason !== 'discarded_by_user'
+    && (d.track === video || d.track === audio || d.track.id === video.id || d.track.id === audio?.id));
+  if (!conversion.isValid || lost.length)
+    throw new Error('この動画は変換できません: ' + lost.map(d => d.reason).join(', '));
+
+  conversion.onProgress = p => { $('bar').value = p; $('status').textContent = '変換中… ' + Math.floor(p * 100) + '%'; };
+  await conversion.execute();
+
+  // Drive側のプレーヤーは index.m3u8 をそのまま読むので、master ではなくこちらを入れる
+  const folder = file.name.replace(/\.[^.]+$/, '') || 'video';
+  const files = { 'index.m3u8': new TextEncoder().encode(playlist), ...segments };
+  const data = await new Promise((ok, ng) =>
+    zip({ [folder]: files }, { level: 0 }, (e, d) => e ? ng(e) : ok(d)));
+  return { folder, data, count: Object.keys(segments).length };
+}
+
+$('start').onclick = async () => {
+  const file = $('file').files[0];
+  $('start').disabled = $('file').disabled = true;
+  $('cancel').hidden = $('bar').hidden = false;
+  $('download').hidden = true;
+  $('bar').value = 0;
+  $('status').textContent = '準備中…';
+  const started = performance.now();
+  try {
+    const { folder, data, count } = await convert(file);
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(new Blob([data], { type: 'application/zip' }));
+    Object.assign($('download'), { href: url, download: folder + '.zip', hidden: false });
+    $('status').textContent = '完了: ' + count + '個 / ' + (data.length / 1e6).toFixed(1) + ' MB / '
+      + Math.round((performance.now() - started) / 1000) + '秒\n解凍して「' + folder + '」フォルダごとDriveに入れてください。';
+  } catch (e) {
+    console.error(e);
+    $('status').textContent = '失敗: ' + e.message;
+  }
+  conversion = null;
+  $('start').disabled = $('file').disabled = false;
+  $('cancel').hidden = $('bar').hidden = true;
+};
+</script>
+</body>
+</html>
